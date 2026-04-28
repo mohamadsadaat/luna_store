@@ -23,6 +23,8 @@ interface Product {
     name: string
     slug: string
   }
+  primary_image_url?: string | null
+  image_url?: string | null
   variants?: {
     id: number
     product_id: number
@@ -223,6 +225,15 @@ export default function ProductsPage() {
     return prices.length > 0 ? Math.min(...prices) : product.base_price
   }
 
+  const getProductImageUrl = (product: Product) => {
+    return normalizeImageUrl(
+      product.primary_image_url ||
+      product.image_url ||
+      product.images?.find(img => img.is_primary)?.image_url ||
+      product.images?.[0]?.image_url
+    )
+  }
+
   if (loading && products.length === 0) {
     return (
       <div className="min-h-screen bg-warm-white py-20">
@@ -355,9 +366,7 @@ export default function ProductsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
                 {sortedProducts.map((product) => {
                   const lowestPrice = getLowestPrice(product)
-                  const primaryImage = normalizeImageUrl(
-                    product.images?.find(img => img.is_primary)?.image_url || product.images?.[0]?.image_url
-                  )
+                  const primaryImage = getProductImageUrl(product)
                   
                   return (
                     <Link key={product.id} href={`/product/${product.id}`} className="group block">
@@ -442,9 +451,7 @@ export default function ProductsPage() {
               <div className="space-y-4 mb-8">
                 {sortedProducts.map((product) => {
                   const lowestPrice = getLowestPrice(product)
-                  const primaryImage = normalizeImageUrl(
-                    product.images?.find(img => img.is_primary)?.image_url || product.images?.[0]?.image_url
-                  )
+                  const primaryImage = getProductImageUrl(product)
                   
                   return (
                     <Link key={product.id} href={`/product/${product.id}`} className="group block">
