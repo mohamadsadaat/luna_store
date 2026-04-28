@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { Search, Filter, Grid, List, Heart, Star, ShoppingCart } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { API_BASE_URL } from "@/config/api"
@@ -59,6 +60,8 @@ interface Category {
 }
 
 export default function ProductsPage() {
+  const searchParams = useSearchParams()
+  const categoryIdFromUrl = searchParams.get("category_id") ?? ""
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
@@ -66,10 +69,11 @@ export default function ProductsPage() {
   
   // Search and filters
   const [searchTerm, setSearchTerm] = useState("")
-  const [selectedCategory, setSelectedCategory] = useState("")
+  const [categoryOverride, setCategoryOverride] = useState<string | null>(null)
   const [selectedGender, setSelectedGender] = useState("")
   const [sortBy, setSortBy] = useState("name")
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
+  const selectedCategory = categoryOverride ?? categoryIdFromUrl
   
   // Pagination
   const [pagination, setPagination] = useState({
@@ -124,7 +128,6 @@ export default function ProductsPage() {
       const searchParams = new URLSearchParams({
         per_page: pagination.per_page.toString(),
         page: page.toString(),
-        status: 'active', // Only show active products to users
         include: 'images' // Include product images
       })
       
@@ -166,14 +169,15 @@ export default function ProductsPage() {
       }
 
       const data = await response.json()
+      const meta = data.meta || data
       console.log('✅ Products fetched successfully:', data)
 
       setProducts(data.data || [])
       setPagination({
-        current_page: data.current_page || 1,
-        last_page: data.last_page || 1,
-        per_page: data.per_page || 12,
-        total: data.total || 0
+        current_page: meta.current_page || 1,
+        last_page: meta.last_page || 1,
+        per_page: meta.per_page || pagination.per_page,
+        total: meta.total || 0
       })
 
     } catch (error) {
@@ -283,7 +287,7 @@ export default function ProductsPage() {
             <div className="flex flex-wrap gap-3">
               <select
                 value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
+                onChange={(e) => setCategoryOverride(e.target.value)}
                 className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
               >
                 <option value="">All Categories</option>
