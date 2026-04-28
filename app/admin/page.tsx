@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useEffect, useCallback } from "react"
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { 
   ShoppingCart, 
@@ -960,9 +961,11 @@ export default function AdminDashboard() {
                 </div>
                 <p className="text-3xl font-light text-charcoal mb-2">{mockStats.pendingOrders}</p>
                 <p className="text-sm text-stone">Orders awaiting processing</p>
-                <Button variant="outline" size="sm" className="mt-4">
-                  View All Orders
-                </Button>
+                <Link href="/admin/orders">
+                  <Button variant="outline" size="sm" className="mt-4">
+                    View All Orders
+                  </Button>
+                </Link>
               </div>
 
               <div className="bg-warm-white rounded-2xl p-6 border border-border">
@@ -1038,110 +1041,18 @@ export default function AdminDashboard() {
         {activeTab === "orders" && (
           <div className="space-y-6">
             <div className="bg-warm-white rounded-2xl border border-border p-6">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
-                <div>
-                  <h3 className="font-medium text-charcoal mb-1">Order Processing</h3>
-                  <p className="text-sm text-stone">Streamlined table views for tracking customer shipments and status updates</p>
-                </div>
-                
-                <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-3">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-stone" />
-                    <input
-                      type="text"
-                      placeholder="Search orders..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-10 pr-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
-                    />
-                  </div>
-                  
-                  <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
-                    className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
-                  >
-                    <option value="all">All Status</option>
-                    <option value="pending">Pending</option>
-                    <option value="processing">Processing</option>
-                    <option value="shipped">Shipped</option>
-                    <option value="delivered">Delivered</option>
-                    <option value="cancelled">Cancelled</option>
-                  </select>
-                  
-                  <Button variant="outline" size="sm">
-                    <Download className="h-4 w-4 mr-2" />
-                    Export
+              <div className="text-center py-12">
+                <p className="text-stone mb-4">Loading orders management...</p>
+                <Link href="/admin/orders">
+                  <Button>
+                    Go to Orders Page
                   </Button>
-                </div>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-border">
-                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Order #</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Date</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Customer</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Items</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Total</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Payment</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Status</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Tracking</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredOrders.map(order => (
-                      <tr key={order.id} className="border-b border-border">
-                        <td className="py-3 px-4 text-sm text-charcoal">{order.orderNumber}</td>
-                        <td className="py-3 px-4 text-sm text-stone">{order.date}</td>
-                        <td className="py-3 px-4">
-                          <div>
-                            <p className="text-sm text-charcoal">{order.customerName}</p>
-                            <p className="text-xs text-stone">{order.customerEmail}</p>
-                          </div>
-                        </td>
-                        <td className="py-3 px-4 text-sm text-charcoal">{order.items}</td>
-                        <td className="py-3 px-4 text-sm text-charcoal">${order.total}</td>
-                        <td className="py-3 px-4 text-sm text-stone capitalize">{order.paymentMethod}</td>
-                        <td className="py-3 px-4">
-                          <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(order.status)}`}>
-                            {order.status}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4">
-                          {order.status === 'shipped' ? (
-                            <span className="text-xs text-soft-beige font-medium">TRK123456</span>
-                          ) : order.status === 'delivered' ? (
-                            <span className="text-xs text-green-600 font-medium">Delivered</span>
-                          ) : (
-                            <span className="text-xs text-stone">Pending</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="flex space-x-2">
-                            <Button variant="ghost" size="icon">
-                              <Eye className="h-4 w-4" />
-                            </Button>
-                            {order.status === 'pending' && (
-                              <Button variant="ghost" size="icon" className="text-blue-600">
-                                <Truck className="h-4 w-4" />
-                              </Button>
-                            )}
-                            <Button variant="ghost" size="icon">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                </Link>
               </div>
             </div>
           </div>
         )}
+
 
         {/* Products Tab */}
         {activeTab === "products" && (
