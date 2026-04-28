@@ -1,0 +1,1872 @@
+"use client"
+
+import React, { useState, useEffect, useCallback } from "react"
+import { Button } from "@/components/ui/button"
+import { 
+  ShoppingCart, 
+  Package, 
+  Users, 
+  TrendingUp, 
+  AlertTriangle, 
+  Plus,
+  Search,
+  Filter,
+  Download,
+  Eye,
+  Edit,
+  Trash2,
+  BarChart3,
+  DollarSign,
+  Truck,
+  Clock,
+  CheckCircle,
+  XCircle,
+  MoreHorizontal
+} from "lucide-react"
+import { AddProductModal } from "@/components/admin/add-product-modal"
+import { CategoryModal } from "@/components/admin/category-modal"
+import { EditProductModal } from "@/components/admin/edit-product-modal"
+import { OrderModal } from "@/components/admin/order-modal"
+import { API_BASE_URL } from "@/config/api"
+
+interface DashboardStats {
+  totalRevenue: number
+  totalOrders: number
+  totalProducts: number
+  totalCustomers: number
+  pendingOrders: number
+  lowStockItems: number
+}
+
+interface Order {
+  id: string
+  orderNumber: string
+  customerName: string
+  customerEmail: string
+  items: number
+  total: number
+  status: "pending" | "processing" | "shipped" | "delivered" | "cancelled"
+  date: string
+  paymentMethod: string
+}
+
+interface Product {
+  id: number
+  name: string
+  slug: string
+  description: string
+  status: 'draft' | 'active' | 'archived'
+  base_price: number | null
+  brand: string | null
+  gender: 'boy' | 'girl' | 'unisex'
+  is_featured: boolean
+  category_id: number
+  primary_image_url?: string | null
+  category?: {
+    id: number
+    name: string
+    slug: string
+  }
+  variants?: {
+    id: number
+    product_id: number
+    sku: string
+    color_name: string
+    size_name: string
+    age_label: string
+    price: number
+    compare_price: number | null
+    cost?: number
+    weight?: number
+    quantity_on_hand: number
+    quantity_reserved: number
+    available_quantity: number
+    is_active: boolean
+    image?: string
+    images?: {
+      id: number
+      path: string
+      url: string
+      alt_text: string
+      sort_order: number
+      is_primary: boolean
+    }[]
+    created_at: string
+    updated_at: string
+  }[]
+  images?: {
+    id: number
+    image_url: string
+    alt_text: string
+    sort_order: number
+    is_primary: boolean
+    is_general: boolean
+    variant_id: number | null
+  }[]
+  created_at: string
+  updated_at: string
+}
+
+const mockStats: DashboardStats = {
+  totalRevenue: 45678,
+  totalOrders: 234,
+  totalProducts: 89,
+  totalCustomers: 156,
+  pendingOrders: 12,
+  lowStockItems: 5
+}
+
+const mockOrders: Order[] = [
+  {
+    id: "1",
+    orderNumber: "LL-2024-001",
+    customerName: "Sarah Johnson",
+    customerEmail: "sarah.j@email.com",
+    items: 3,
+    total: 156,
+    status: "pending",
+    date: "2024-01-15",
+    paymentMethod: "COD"
+  },
+  {
+    id: "2",
+    orderNumber: "LL-2024-002",
+    customerName: "Michael Chen",
+    customerEmail: "m.chen@email.com",
+    items: 2,
+    total: 124,
+    status: "processing",
+    date: "2024-01-14",
+    paymentMethod: "Card"
+  },
+  {
+    id: "3",
+    orderNumber: "LL-2024-003",
+    customerName: "Emma Davis",
+    customerEmail: "emma.d@email.com",
+    items: 5,
+    total: 289,
+    status: "shipped",
+    date: "2024-01-13",
+    paymentMethod: "COD"
+  },
+  {
+    id: "4",
+    orderNumber: "LL-2024-004",
+    customerName: "James Wilson",
+    customerEmail: "j.wilson@email.com",
+    items: 1,
+    total: 89,
+    status: "delivered",
+    date: "2024-01-12",
+    paymentMethod: "Card"
+  }
+]
+
+const mockProducts: Product[] = [
+  {
+    id: 1,
+    name: "Organic Cotton Bodysuit",
+    slug: "organic-cotton-bodysuit",
+    description: "Soft organic cotton bodysuit for babies",
+    status: "active",
+    base_price: 32.99,
+    brand: "BabyComfort",
+    gender: "unisex",
+    is_featured: true,
+    category_id: 1,
+    category: {
+      id: 1,
+      name: "Baby",
+      slug: "baby"
+    },
+    variants: [
+      { 
+        id: 1,
+        product_id: 1,
+        sku: "OCB-001-WHT-003", 
+        color_name: "white", 
+        size_name: "0-3m", 
+        age_label: "0-3 months",
+        price: 32.99,
+        compare_price: null,
+        quantity_on_hand: 8,
+        quantity_reserved: 0,
+        available_quantity: 8,
+        is_active: true,
+        created_at: "2024-01-15T10:00:00Z",
+        updated_at: "2024-01-15T10:00:00Z"
+      },
+      { 
+        id: 2,
+        product_id: 1,
+        sku: "OCB-001-WHT-006", 
+        color_name: "white", 
+        size_name: "3-6m", 
+        age_label: "3-6 months",
+        price: 32.99,
+        compare_price: null,
+        quantity_on_hand: 7,
+        quantity_reserved: 0,
+        available_quantity: 7,
+        is_active: true,
+        created_at: "2024-01-15T10:00:00Z",
+        updated_at: "2024-01-15T10:00:00Z"
+      }
+    ],
+    images: [
+      {
+        id: 1,
+        image_url: "https://example.com/image1.jpg",
+        alt_text: "Organic Cotton Bodysuit",
+        sort_order: 1,
+        is_primary: true,
+        is_general: true,
+        variant_id: null
+      }
+    ],
+    created_at: "2024-01-15T10:00:00Z",
+    updated_at: "2024-01-15T10:00:00Z"
+  },
+  {
+    id: 2,
+    name: "Linen Summer Dress",
+    slug: "linen-summer-dress",
+    description: "Lightweight linen dress for summer",
+    status: "active",
+    base_price: 68.50,
+    brand: "SummerKids",
+    gender: "girl",
+    is_featured: false,
+    category_id: 2,
+    category: {
+      id: 2,
+      name: "Toddler",
+      slug: "toddler"
+    },
+    variants: [
+      { 
+        id: 4,
+        product_id: 2,
+        sku: "LSD-002-FLR-003", 
+        color_name: "floral", 
+        size_name: "3T", 
+        age_label: "3 years",
+        price: 68.50,
+        compare_price: null,
+        quantity_on_hand: 2,
+        quantity_reserved: 0,
+        available_quantity: 2,
+        is_active: true,
+        created_at: "2024-01-14T10:00:00Z",
+        updated_at: "2024-01-14T10:00:00Z"
+      },
+      { 
+        id: 5,
+        product_id: 2,
+        sku: "LSD-002-FLR-004", 
+        color_name: "floral", 
+        size_name: "4T", 
+        age_label: "4 years",
+        price: 68.50,
+        compare_price: null,
+        quantity_on_hand: 1,
+        quantity_reserved: 0,
+        available_quantity: 1,
+        is_active: true,
+                created_at: "2024-01-14T10:00:00Z",
+        updated_at: "2024-01-14T10:00:00Z"
+      }
+    ],
+    images: [],
+    created_at: "2024-01-14T10:00:00Z",
+    updated_at: "2024-01-14T10:00:00Z"
+  },
+  {
+    id: 3,
+    name: "Merino Wool Cardigan",
+    slug: "merino-wool-cardigan",
+    description: "Warm merino wool cardigan for cold weather",
+    status: "draft",
+    base_price: 85.00,
+    brand: "WoolWarm",
+    gender: "boy",
+    is_featured: false,
+    category_id: 3,
+    category: {
+      id: 3,
+      name: "Kids",
+      slug: "kids"
+    },
+    variants: [
+      { 
+        id: 6,
+        product_id: 3,
+        sku: "MWC-003-GRY-006", 
+        color_name: "gray", 
+        size_name: "6", 
+        age_label: "6 years",
+        price: 85.00,
+        compare_price: null,
+        quantity_on_hand: 0,
+        quantity_reserved: 0,
+        available_quantity: 0,
+        is_active: true,
+                created_at: "2024-01-13T10:00:00Z",
+        updated_at: "2024-01-13T10:00:00Z"
+      }
+    ],
+    images: [],
+    created_at: "2024-01-13T10:00:00Z",
+    updated_at: "2024-01-13T10:00:00Z"
+  }
+]
+
+export default function AdminDashboard() {
+  const [activeTab, setActiveTab] = useState("overview")
+  const [searchTerm, setSearchTerm] = useState("")
+  const [statusFilter, setStatusFilter] = useState("all")
+  const [isAddProductModalOpen, setIsAddProductModalOpen] = useState(false)
+  const [isEditProductModalOpen, setIsEditProductModalOpen] = useState(false)
+  const [editingProduct, setEditingProduct] = useState<any>(null)
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false)
+  const [editingCategory, setEditingCategory] = useState<any>(null)
+  const [categories, setCategories] = useState<any[]>([])
+  const [categoriesLoading, setCategoriesLoading] = useState(false)
+  const [categoriesError, setCategoriesError] = useState("")
+  const [categorySearch, setCategorySearch] = useState("")
+  const [categoriesPagination, setCategoriesPagination] = useState({
+    current_page: 1,
+    last_page: 1,
+    per_page: 10,
+    total: 0
+  })
+
+  // Products state
+  const [products, setProducts] = useState<Product[]>([])
+  const [productsLoading, setProductsLoading] = useState(false)
+  const [productsError, setProductsError] = useState("")
+  const [productSearch, setProductSearch] = useState("")
+  const [productStatusFilter, setProductStatusFilter] = useState("")
+  const [productCategoryFilter, setProductCategoryFilter] = useState("")
+  const [productsPagination, setProductsPagination] = useState({
+    current_page: 1,
+    last_page: 1,
+    per_page: 10,
+    total: 0
+  })
+
+  // Delete product state
+  const [deletingProduct, setDeletingProduct] = useState<any>(null)
+  const [showDeleteProductConfirm, setShowDeleteProductConfirm] = useState(false)
+
+  // Order modal state
+  const [isOrderModalOpen, setIsOrderModalOpen] = useState(false)
+
+  // Product details modal state
+  const [isProductDetailsModalOpen, setIsProductDetailsModalOpen] = useState(false)
+  const [selectedProductForDetails, setSelectedProductForDetails] = useState<any>(null)
+
+  const fetchCategories = useCallback(async (search = "", page = 1) => {
+    setCategoriesLoading(true)
+    setCategoriesError("")
+    
+    try {
+      const token = localStorage.getItem('auth_token')
+      if (!token) {
+        setCategoriesError("Please login to continue")
+        return
+      }
+
+      const searchParams = new URLSearchParams({
+        per_page: '10',
+        page: page.toString()
+      })
+      
+      if (search.trim()) {
+        searchParams.append('search', search.trim())
+      }
+
+      console.log('🔍 Fetching categories:', searchParams.toString())
+
+      const response = await fetch(`${API_BASE_URL}/api/admin/categories?${searchParams}`, {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        }
+      })
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+
+      const data = await response.json()
+      console.log('📋 Categories received:', data)
+
+      setCategories(data.data || [])
+      setCategoriesPagination({
+        current_page: data.meta?.current_page || 1,
+        last_page: data.meta?.last_page || 1,
+        per_page: data.meta?.per_page || 10,
+        total: data.meta?.total || 0
+      })
+    } catch (error) {
+      console.error('Error fetching categories:', error)
+      setCategoriesError("Failed to load categories. Please try again.")
+    } finally {
+      setCategoriesLoading(false)
+    }
+  }, [])
+
+  const deleteCategory = async (categoryId: number, categoryName: string) => {
+    if (!confirm(`Are you sure you want to delete "${categoryName}"? This action cannot be undone.`)) {
+      return
+    }
+
+    try {
+      const token = localStorage.getItem('auth_token')
+      if (!token) {
+        alert('Please login to continue')
+        return
+      }
+
+      console.log('🗑️ Deleting category:', categoryName)
+
+      const response = await fetch(`${API_BASE_URL}/api/admin/categories/${categoryId}`, {
+        method: 'DELETE',
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        }
+      })
+
+      if (!response.ok) {
+        const errorText = await response.text()
+        console.error('Delete error response:', errorText)
+        
+        try {
+          const errorData = JSON.parse(errorText)
+          if (errorData.message) {
+            alert(`Failed to delete category: ${errorData.message}`)
+          } else {
+            alert(`Failed to delete category: Server error ${response.status}`)
+          }
+        } catch {
+          alert(`Failed to delete category: Server error ${response.status}`)
+        }
+        return
+      }
+
+      const data = await response.json()
+      console.log('✅ Category deleted successfully:', data)
+
+      if (data.message) {
+        alert('Category deleted successfully!')
+        // Refresh categories list
+        fetchCategories(categorySearch, categoriesPagination.current_page)
+        // Dispatch event for any other components listening
+        window.dispatchEvent(new CustomEvent('categoryDeleted'))
+      } else {
+        alert('Category deleted successfully!')
+        fetchCategories(categorySearch, categoriesPagination.current_page)
+      }
+    } catch (error) {
+      console.error('Delete category error:', error)
+      alert('Failed to delete category. Please check your connection and try again.')
+    }
+  }
+
+  const fetchProductVariants = async (productId: number) => {
+    try {
+      const token = localStorage.getItem('auth_token')
+      if (!token) return []
+
+      const response = await fetch(`${API_BASE_URL}/api/admin/products/${productId}/with-variants`, {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        }
+      })
+
+      if (!response.ok) {
+        console.error(`❌ Failed to fetch variants for product ${productId}:`, response.status)
+        return []
+      }
+
+      const data = await response.json()
+      return data.product?.variants || []
+    } catch (error) {
+      console.error(`❌ Error fetching variants for product ${productId}:`, error)
+      return []
+    }
+  }
+
+  const fetchProducts = useCallback(async (search = "", status = "", categoryId = "", page = 1) => {
+    setProductsLoading(true)
+    setProductsError("")
+    
+    try {
+      const token = localStorage.getItem('auth_token')
+      if (!token) {
+        setProductsError("Please login to continue")
+        return
+      }
+
+      const searchParams = new URLSearchParams({
+        per_page: productsPagination.per_page.toString(),
+        page: page.toString(),
+        status: status.trim(),
+        include: 'images' // Include product images
+      })
+      
+      if (search.trim()) {
+        searchParams.append('search', search.trim())
+      }
+      
+      if (status.trim()) {
+        searchParams.append('status', status.trim())
+      }
+      
+      if (categoryId.trim()) {
+        searchParams.append('category_id', categoryId.trim())
+      }
+
+      console.log('🔍 Fetching products:', searchParams.toString())
+
+      const response = await fetch(`${API_BASE_URL}/api/admin/products?${searchParams}`, {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        }
+      })
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+
+      const data = await response.json()
+      console.log('✅ Products fetched successfully:', data)
+
+      const products = data.data || []
+      
+      // Fetch variants for each product
+      const productsWithVariants = await Promise.all(
+        products.map(async (product: any) => {
+          const variants = await fetchProductVariants(product.id)
+          return { ...product, variants }
+        })
+      )
+
+      setProducts(productsWithVariants)
+      setProductsPagination({
+        current_page: data.meta?.current_page || 1,
+        last_page: data.meta?.last_page || 1,
+        per_page: data.meta?.per_page || 10,
+        total: data.meta?.total || 0
+      })
+
+    } catch (error) {
+      console.error('❌ Error fetching products:', error)
+      setProductsError('Failed to fetch products. Please try again.')
+    } finally {
+      setProductsLoading(false)
+    }
+  }, [])
+
+  const handleEditProduct = (product: any) => {
+    console.log('📝 Editing product:', product)
+    setEditingProduct(product)
+    setIsEditProductModalOpen(true)
+  }
+
+  const handleViewProductDetails = (product: any) => {
+    setSelectedProductForDetails(product)
+    setIsProductDetailsModalOpen(true)
+  }
+
+  const handleProductUpdated = (updatedProduct: any) => {
+    console.log('✅ Product updated:', updatedProduct)
+    // Here you could update the products list if needed
+    // For now, we'll just show a success message
+    alert('Product updated successfully!')
+  }
+
+  const reactivateProduct = async (product: any) => {
+    try {
+      const token = localStorage.getItem('auth_token')
+      if (!token) {
+        throw new Error('No auth token found')
+      }
+
+      console.log('🔄 Reactivating product:', product.id)
+
+      const response = await fetch(`${API_BASE_URL}/api/admin/products/${product.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          status: 'active'
+        })
+      })
+
+      if (!response.ok) {
+        const errorText = await response.text()
+        console.error('❌ Failed to reactivate product:', response.status, errorText)
+        throw new Error(`Failed to reactivate product: ${response.status} - ${errorText}`)
+      }
+
+      const result = await response.json()
+      console.log('✅ Product reactivated successfully:', result)
+      
+      // Refresh products list
+      fetchProducts(productSearch, productStatusFilter, productCategoryFilter, productsPagination.current_page)
+      
+      // Show success message
+      alert('Product reactivated successfully!')
+
+    } catch (error) {
+      console.error('Error reactivating product:', error)
+      alert(`Failed to reactivate product: ${error}`)
+    }
+  }
+
+  const startDeleteProduct = (product: any) => {
+    setDeletingProduct(product)
+    setShowDeleteProductConfirm(true)
+  }
+
+  const confirmDeleteProduct = async () => {
+    if (!deletingProduct) return
+
+    try {
+      const token = localStorage.getItem('auth_token')
+      if (!token) {
+        throw new Error('No auth token found')
+      }
+
+      console.log('📦 Archiving product:', deletingProduct.id)
+
+      const response = await fetch(`${API_BASE_URL}/api/admin/products/${deletingProduct.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          status: 'archived'
+        })
+      })
+
+      if (!response.ok) {
+        const errorText = await response.text()
+        console.error('❌ Failed to archive product:', response.status, errorText)
+        throw new Error(`Failed to archive product: ${response.status} - ${errorText}`)
+      }
+
+      const result = await response.json()
+      console.log('✅ Product archived successfully:', result)
+      
+      // Close dialog
+      setShowDeleteProductConfirm(false)
+      setDeletingProduct(null)
+      
+      // Refresh products list
+      fetchProducts(productSearch, productStatusFilter, productCategoryFilter, productsPagination.current_page)
+      
+      // Show success message
+      alert('Product archived successfully!')
+
+    } catch (error) {
+      console.error('Error archiving product:', error)
+      alert(`Failed to archive product: ${error}`)
+    }
+  }
+
+  const cancelDeleteProduct = () => {
+    setShowDeleteProductConfirm(false)
+    setDeletingProduct(null)
+  }
+
+  const createProductVariant = async (productId: number, variantData: any) => {
+    try {
+      const token = localStorage.getItem('auth_token')
+      if (!token) {
+        throw new Error('No auth token found')
+      }
+
+      console.log('📤 Creating variant for product:', productId, variantData)
+
+      const response = await fetch(`${API_BASE_URL}/api/admin/products/${productId}/variants`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(variantData)
+      })
+
+      console.log('📥 Response status:', response.status, response.statusText)
+
+      if (!response.ok) {
+        const errorText = await response.text()
+        console.error('❌ Failed to create variant:', errorText)
+        
+        try {
+          const errorData = JSON.parse(errorText)
+          console.error('❌ Parsed Error:', errorData)
+          
+          // Handle validation errors
+          if (errorData.errors) {
+            const newErrors: Record<string, string> = {}
+            Object.keys(errorData.errors).forEach(key => {
+              newErrors[key] = errorData.errors[key][0]
+            })
+            throw new Error(JSON.stringify(newErrors))
+          }
+        } catch {
+          console.error('❌ Could not parse error response')
+        }
+        
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+
+      const createdVariant = await response.json()
+      console.log('✅ Variant created successfully:', createdVariant)
+
+      return createdVariant
+    } catch (error) {
+      console.error('Error creating variant:', error)
+      throw error
+    }
+  }
+
+  useEffect(() => {
+    if (activeTab === 'categories') {
+      fetchCategories(categorySearch, 1)
+    } else if (activeTab === 'products') {
+      fetchProducts(productSearch, productStatusFilter, productCategoryFilter, 1)
+    }
+  }, [activeTab, categorySearch, fetchCategories, productSearch, productStatusFilter, productCategoryFilter, fetchProducts])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (activeTab === 'categories') {
+        fetchCategories(categorySearch, 1)
+      } else if (activeTab === 'products') {
+        fetchProducts(productSearch, productStatusFilter, productCategoryFilter, 1)
+      }
+    }, 500)
+    
+    return () => clearTimeout(timer)
+  }, [categorySearch, productSearch, productStatusFilter, productCategoryFilter, activeTab, fetchCategories, fetchProducts])
+
+  // Listen for category creation and update events
+  useEffect(() => {
+    const handleCategoryCreated = () => {
+      if (activeTab === 'categories') {
+        fetchCategories(categorySearch, 1)
+      }
+    }
+
+    const handleCategoryUpdated = () => {
+      if (activeTab === 'categories') {
+        fetchCategories(categorySearch, 1)
+      }
+    }
+
+    window.addEventListener('categoryCreated', handleCategoryCreated)
+    window.addEventListener('categoryUpdated', handleCategoryUpdated)
+    
+    return () => {
+      window.removeEventListener('categoryCreated', handleCategoryCreated)
+      window.removeEventListener('categoryUpdated', handleCategoryUpdated)
+    }
+  }, [activeTab, categorySearch, fetchCategories])
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "pending":
+        return "bg-yellow-100 text-yellow-800"
+      case "processing":
+        return "bg-blue-100 text-blue-800"
+      case "shipped":
+        return "bg-purple-100 text-purple-800"
+      case "delivered":
+        return "bg-green-100 text-green-800"
+      case "cancelled":
+        return "bg-red-100 text-red-800"
+      case "active":
+        return "bg-green-100 text-green-800"
+      case "inactive":
+        return "bg-gray-100 text-gray-800"
+      case "out-of-stock":
+        return "bg-red-100 text-red-800"
+      default:
+        return "bg-gray-100 text-gray-800"
+    }
+  }
+
+  const filteredOrders = mockOrders.filter(order => {
+    const matchesSearch = order.orderNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         order.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         order.customerEmail.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesStatus = statusFilter === "all" || order.status === statusFilter
+    return matchesSearch && matchesStatus
+  })
+
+  // Note: Filtering is now handled by the API fetchProducts function
+  // This filteredProducts is kept for backward compatibility but should not be used
+  const filteredProducts = products
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-3xl font-light text-charcoal mb-2">Admin Dashboard</h1>
+          <p className="text-stone">Manage your store operations and inventory</p>
+        </div>
+
+        {/* Navigation Tabs */}
+        <div className="border-b border-border mb-8">
+          <nav className="flex space-x-6 sm:space-x-8 overflow-x-auto pb-2 sm:pb-0">
+            {[
+              { id: "overview", name: "Overview", icon: TrendingUp },
+              { id: "orders", name: "Orders", icon: ShoppingCart },
+              { id: "products", name: "Products", icon: Package },
+              { id: "categories", name: "Categories", icon: Package },
+              { id: "customers", name: "Customers", icon: Users }
+            ].map(tab => {
+              const Icon = tab.icon
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center space-x-2 py-4 border-b-2 transition-colors whitespace-nowrap min-w-fit ${
+                    activeTab === tab.id
+                      ? "border-soft-beige text-charcoal"
+                      : "border-transparent text-stone hover:text-charcoal"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  <span className="text-sm sm:text-base">{tab.name}</span>
+                </button>
+              )
+            })}
+          </nav>
+        </div>
+
+        {/* Overview Tab */}
+        {activeTab === "overview" && (
+          <div className="space-y-8">
+            {/* Strategic Overview Header */}
+            <div>
+              <h2 className="text-2xl font-light text-charcoal mb-2">Strategic Overview</h2>
+              <p className="text-stone">Real-time metrics for sales, pending orders, and critical stock alerts</p>
+            </div>
+
+            {/* Enhanced Stats Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="bg-warm-white rounded-2xl p-6 border border-border">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-12 h-12 bg-soft-beige rounded-full flex items-center justify-center">
+                    <DollarSign className="h-6 w-6 text-charcoal" />
+                  </div>
+                  <span className="text-sm text-green-600 font-medium">+12%</span>
+                </div>
+                <h3 className="text-2xl font-light text-charcoal">${new Intl.NumberFormat('en-US').format(mockStats.totalRevenue)}</h3>
+                <p className="text-sm text-stone">Total Revenue</p>
+                <div className="mt-2 text-xs text-stone">
+                  <span className="text-green-600">↑ $5,234</span> from last month
+                </div>
+              </div>
+
+              <div className="bg-warm-white rounded-2xl p-6 border border-border">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-12 h-12 bg-soft-beige rounded-full flex items-center justify-center">
+                    <ShoppingCart className="h-6 w-6 text-charcoal" />
+                  </div>
+                  <span className="text-sm text-green-600 font-medium">+8%</span>
+                </div>
+                <h3 className="text-2xl font-light text-charcoal">{mockStats.totalOrders}</h3>
+                <p className="text-sm text-stone">Total Orders</p>
+                <div className="mt-2 text-xs text-stone">
+                  <span className="text-green-600">↑ 18</span> from last week
+                </div>
+              </div>
+
+              <div className="bg-warm-white rounded-2xl p-6 border border-border">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-12 h-12 bg-soft-beige rounded-full flex items-center justify-center">
+                    <Package className="h-6 w-6 text-charcoal" />
+                  </div>
+                  <span className="text-sm text-stone font-medium">+2</span>
+                </div>
+                <h3 className="text-2xl font-light text-charcoal">{mockStats.totalProducts}</h3>
+                <p className="text-sm text-stone">Total Products</p>
+                <div className="mt-2 text-xs text-stone">
+                  <span className="text-yellow-600">⚠️</span> {mockStats.lowStockItems} low stock
+                </div>
+              </div>
+
+              <div className="bg-warm-white rounded-2xl p-6 border border-border">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-12 h-12 bg-soft-beige rounded-full flex items-center justify-center">
+                    <Users className="h-6 w-6 text-charcoal" />
+                  </div>
+                  <span className="text-sm text-green-600 font-medium">+15%</span>
+                </div>
+                <h3 className="text-2xl font-light text-charcoal">{mockStats.totalCustomers}</h3>
+                <p className="text-sm text-stone">Total Customers</p>
+                <div className="mt-2 text-xs text-stone">
+                  <span className="text-green-600">↑ 23</span> new this week
+                </div>
+              </div>
+            </div>
+
+            {/* Sales Chart Placeholder */}
+            <div className="bg-warm-white rounded-2xl border border-border p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="font-medium text-charcoal">Sales Overview</h3>
+                <div className="flex space-x-2">
+                  <Button variant="outline" size="sm">Week</Button>
+                  <Button variant="outline" size="sm">Month</Button>
+                  <Button size="sm" className="bg-soft-beige text-charcoal">Year</Button>
+                </div>
+              </div>
+              <div className="h-64 bg-gradient-to-br from-soft-beige/10 to-stone/10 rounded-lg flex items-center justify-center">
+                <div className="text-center">
+                  <BarChart3 className="h-12 w-12 text-stone mx-auto mb-2" />
+                  <p className="text-stone">Sales Chart</p>
+                  <p className="text-sm text-stone">Revenue trends over time</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Alerts */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="bg-warm-white rounded-2xl p-6 border border-border">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-medium text-charcoal">Pending Orders</h3>
+                  <AlertTriangle className="h-5 w-5 text-yellow-600" />
+                </div>
+                <p className="text-3xl font-light text-charcoal mb-2">{mockStats.pendingOrders}</p>
+                <p className="text-sm text-stone">Orders awaiting processing</p>
+                <Button variant="outline" size="sm" className="mt-4">
+                  View All Orders
+                </Button>
+              </div>
+
+              <div className="bg-warm-white rounded-2xl p-6 border border-border">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-medium text-charcoal">Low Stock Items</h3>
+                  <Package className="h-5 w-5 text-red-600" />
+                </div>
+                <p className="text-3xl font-light text-charcoal mb-2">{mockStats.lowStockItems}</p>
+                <p className="text-sm text-stone">Items need restocking</p>
+                <Button variant="outline" size="sm" className="mt-4">
+                  Manage Inventory
+                </Button>
+              </div>
+            </div>
+
+            {/* Recent Orders */}
+            <div className="bg-warm-white rounded-2xl border border-border p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="font-medium text-charcoal">Recent Orders</h3>
+                <div className="flex space-x-2">
+                  <Button 
+                    variant="default" 
+                    size="sm" 
+                    onClick={() => setIsOrderModalOpen(true)}
+                    className="bg-blue-600 hover:bg-blue-700"
+                  >
+                    Create Order
+                  </Button>
+                  <Button variant="outline" size="sm">
+                    View All
+                  </Button>
+                </div>
+              </div>
+              
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Order #</th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Customer</th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Items</th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Total</th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {mockOrders.slice(0, 5).map(order => (
+                      <tr key={order.id} className="border-b border-border">
+                        <td className="py-3 px-4 text-sm text-charcoal">{order.orderNumber}</td>
+                        <td className="py-3 px-4">
+                          <div>
+                            <p className="text-sm text-charcoal">{order.customerName}</p>
+                            <p className="text-xs text-stone">{order.customerEmail}</p>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-sm text-charcoal">{order.items}</td>
+                        <td className="py-3 px-4 text-sm text-charcoal">${order.total}</td>
+                        <td className="py-3 px-4">
+                          <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(order.status)}`}>
+                            {order.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Orders Tab */}
+        {activeTab === "orders" && (
+          <div className="space-y-6">
+            <div className="bg-warm-white rounded-2xl border border-border p-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6">
+                <div>
+                  <h3 className="font-medium text-charcoal mb-1">Order Processing</h3>
+                  <p className="text-sm text-stone">Streamlined table views for tracking customer shipments and status updates</p>
+                </div>
+                
+                <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-3">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-stone" />
+                    <input
+                      type="text"
+                      placeholder="Search orders..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-10 pr-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
+                    />
+                  </div>
+                  
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
+                  >
+                    <option value="all">All Status</option>
+                    <option value="pending">Pending</option>
+                    <option value="processing">Processing</option>
+                    <option value="shipped">Shipped</option>
+                    <option value="delivered">Delivered</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                  
+                  <Button variant="outline" size="sm">
+                    <Download className="h-4 w-4 mr-2" />
+                    Export
+                  </Button>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Order #</th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Date</th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Customer</th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Items</th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Total</th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Payment</th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Status</th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Tracking</th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredOrders.map(order => (
+                      <tr key={order.id} className="border-b border-border">
+                        <td className="py-3 px-4 text-sm text-charcoal">{order.orderNumber}</td>
+                        <td className="py-3 px-4 text-sm text-stone">{order.date}</td>
+                        <td className="py-3 px-4">
+                          <div>
+                            <p className="text-sm text-charcoal">{order.customerName}</p>
+                            <p className="text-xs text-stone">{order.customerEmail}</p>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-sm text-charcoal">{order.items}</td>
+                        <td className="py-3 px-4 text-sm text-charcoal">${order.total}</td>
+                        <td className="py-3 px-4 text-sm text-stone capitalize">{order.paymentMethod}</td>
+                        <td className="py-3 px-4">
+                          <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(order.status)}`}>
+                            {order.status}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4">
+                          {order.status === 'shipped' ? (
+                            <span className="text-xs text-soft-beige font-medium">TRK123456</span>
+                          ) : order.status === 'delivered' ? (
+                            <span className="text-xs text-green-600 font-medium">Delivered</span>
+                          ) : (
+                            <span className="text-xs text-stone">Pending</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="flex space-x-2">
+                            <Button variant="ghost" size="icon">
+                              <Eye className="h-4 w-4" />
+                            </Button>
+                            {order.status === 'pending' && (
+                              <Button variant="ghost" size="icon" className="text-blue-600">
+                                <Truck className="h-4 w-4" />
+                              </Button>
+                            )}
+                            <Button variant="ghost" size="icon">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Products Tab */}
+        {activeTab === "products" && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-medium text-charcoal">Inventory Management</h3>
+                <p className="text-sm text-stone">
+                  {productsPagination.total} products found
+                </p>
+              </div>
+              <Button 
+                onClick={() => setIsAddProductModalOpen(true)}
+                className="bg-soft-beige text-charcoal hover:bg-stone"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Add Product
+              </Button>
+            </div>
+
+            {/* Search and Filters */}
+            <div className="bg-warm-white rounded-2xl border border-border p-4">
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div className="flex flex-col sm:flex-row gap-3 flex-1">
+                  {/* Search */}
+                  <div className="relative flex-1 max-w-md">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-stone" />
+                    <input
+                      type="text"
+                      placeholder="Search products..."
+                      value={productSearch}
+                      onChange={(e) => setProductSearch(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
+                    />
+                  </div>
+                  
+                  {/* Status Filter */}
+                  <select
+                    value={productStatusFilter}
+                    onChange={(e) => setProductStatusFilter(e.target.value)}
+                    className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
+                  >
+                    <option value="">All Status</option>
+                    <option value="draft">Draft</option>
+                    <option value="active">Active</option>
+                    <option value="archived">Archived</option>
+                  </select>
+
+                  {/* Category Filter */}
+                  <select
+                    value={productCategoryFilter}
+                    onChange={(e) => setProductCategoryFilter(e.target.value)}
+                    className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
+                  >
+                    <option value="">All Categories</option>
+                    {categories.map(category => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Products List */}
+            <div className="bg-warm-white rounded-2xl border border-border">
+              {productsLoading ? (
+                <div className="p-8 text-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-soft-beige mx-auto mb-4"></div>
+                  <p className="text-stone">Loading products...</p>
+                </div>
+              ) : productsError ? (
+                <div className="p-8 text-center">
+                  <p className="text-red-500 mb-4">{productsError}</p>
+                  <Button onClick={() => fetchProducts(productSearch, productStatusFilter, productCategoryFilter, 1)}>
+                    Try Again
+                  </Button>
+                </div>
+              ) : products.length === 0 ? (
+                <div className="p-8 text-center">
+                  <Package className="h-16 w-16 text-stone mx-auto mb-4" />
+                  <h3 className="text-xl font-medium text-charcoal mb-2">
+                    {productSearch || productStatusFilter || productCategoryFilter ? 'No Products Found' : 'No Products Yet'}
+                  </h3>
+                  <p className="text-stone mb-6">
+                    {productSearch || productStatusFilter || productCategoryFilter
+                      ? 'Try adjusting your search or filters'
+                      : 'Create your first product to get started'
+                    }
+                  </p>
+                  {!productSearch && !productStatusFilter && !productCategoryFilter && (
+                    <Button 
+                      onClick={() => setIsAddProductModalOpen(true)}
+                      className="bg-soft-beige text-charcoal hover:bg-stone"
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Create First Product
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+                    <table className="w-full min-w-[800px]">
+                      <thead>
+                        <tr className="border-b border-border">
+                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone">Product</th>
+                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone hidden sm:table-cell">Category</th>
+                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone">Price</th>
+                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone hidden md:table-cell">Gender</th>
+                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone hidden lg:table-cell">Variants</th>
+                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone">Status</th>
+                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone hidden sm:table-cell">Updated</th>
+                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {products.map(product => (
+                          <tr key={product.id} className="border-b border-border">
+                            <td className="py-3 px-2 sm:px-4">
+                              <div className="flex items-center space-x-2 sm:space-x-3">
+                                {product.primary_image_url ? (
+                                  <img
+                                    src={product.primary_image_url}
+                                    alt={product.name}
+                                    className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg object-cover"
+                                    onError={(e) => {
+                                      e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZjdmN2Y3Ii8+CiAgPHRleHQgeD0iNTAlIiB5PSI1MCUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM5OTkiIGZvbnQtc2l6ZT0iMTAiPk5vIEltZzwvdGV4dD4KPC9zdmc+'
+                                    }}
+                                  />
+                                ) : product.images && product.images.length > 0 ? (
+                                  <img
+                                    src={product.images.find((img: any) => img.is_primary)?.image_url || product.images[0].image_url}
+                                    alt={product.name}
+                                    className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg object-cover"
+                                    onError={(e) => {
+                                      e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiBmaWxsPSIjZjdmN2Y3Ii8+CiAgPHRleHQgeD0iNTAlIiB5PSI1MCUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM5OTkiIGZvbnQtc2l6ZT0iMTAiPk5vIEltZzwvdGV4dD4KPC9zdmc+'
+                                    }}
+                                  />
+                                ) : (
+                                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gray-100 rounded-lg flex items-center justify-center">
+                                    <Package className="h-4 w-4 sm:h-5 sm:w-5 text-gray-400" />
+                                  </div>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-xs sm:text-sm text-charcoal font-medium truncate">{product.name}</p>
+                                  <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-2">
+                                    {product.is_featured && (
+                                      <span className="text-xs text-amber-600">⭐ Featured</span>
+                                    )}
+                                    <span className="text-xs text-stone hidden sm:inline">{product.category?.name || 'N/A'}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-3 px-2 sm:px-4 text-xs sm:text-sm text-stone hidden sm:table-cell">
+                              {product.category?.name || 'N/A'}
+                            </td>
+                            <td className="py-3 px-2 sm:px-4 text-xs sm:text-sm text-charcoal">
+                              {product.base_price ? `$${product.base_price}` : 'N/A'}
+                            </td>
+                            <td className="py-3 px-2 sm:px-4 text-xs sm:text-sm text-stone capitalize hidden md:table-cell">
+                              {product.gender}
+                            </td>
+                            <td className="py-3 px-2 sm:px-4 hidden lg:table-cell">
+                              <div className="space-y-1">
+                                {product.variants && product.variants.length > 0 ? (
+                                  <>
+                                    {product.variants.slice(0, 2).map((variant, idx) => (
+                                      <div key={idx} className="text-xs">
+                                        <span className="text-stone">{variant.color_name} / {variant.size_name}</span>
+                                        <span className={`ml-2 ${
+                                          variant.available_quantity === 0 
+                                            ? 'text-red-600' : 
+                                            variant.available_quantity < 3 
+                                            ? 'text-yellow-600' : 'text-green-600'
+                                        }`}>
+                                          ({variant.available_quantity})
+                                        </span>
+                                      </div>
+                                    ))}
+                                    {product.variants.length > 2 && (
+                                      <div className="text-xs text-stone">+{product.variants.length - 2} more</div>
+                                    )}
+                                  </>
+                                ) : (
+                                  <span className="text-xs text-stone">No variants</span>
+                                )}
+                              </div>
+                            </td>
+                            <td className="py-3 px-2 sm:px-4">
+                              <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
+                                product.status === 'active' 
+                                  ? 'bg-green-100 text-green-800' 
+                                  : product.status === 'draft'
+                                  ? 'bg-yellow-100 text-yellow-800'
+                                  : 'bg-gray-100 text-gray-800'
+                              }`}>
+                                {product.status}
+                              </span>
+                            </td>
+                            <td className="py-3 px-2 sm:px-4 text-xs sm:text-sm text-stone hidden sm:table-cell">
+                              {new Date(product.updated_at).toLocaleDateString()}
+                            </td>
+                            <td className="py-3 px-2 sm:px-4">
+                              <div className="flex space-x-1 sm:space-x-2">
+                                <Button variant="ghost" size="icon" onClick={() => handleViewProductDetails(product)}>
+                                  <Eye className="h-4 w-4" />
+                                </Button>
+                                <Button variant="ghost" size="icon" onClick={() => handleEditProduct(product)}>
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                                {product.status === 'archived' ? (
+                                  <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    onClick={() => reactivateProduct(product)}
+                                    className="text-green-600 hover:text-green-700"
+                                  >
+                                    <Package className="h-4 w-4" />
+                                  </Button>
+                                ) : (
+                                  <Button variant="ghost" size="icon" onClick={() => startDeleteProduct(product)}>
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Pagination */}
+                  {productsPagination.last_page > 1 && (
+                    <div className="flex justify-center items-center space-x-2 p-4 border-t border-border">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={productsPagination.current_page === 1}
+                        onClick={() => fetchProducts(productSearch, productStatusFilter, productCategoryFilter, productsPagination.current_page - 1)}
+                      >
+                        Previous
+                      </Button>
+                      <span className="text-sm text-stone">
+                        Page {productsPagination.current_page} of {productsPagination.last_page}
+                      </span>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={productsPagination.current_page === productsPagination.last_page}
+                        onClick={() => fetchProducts(productSearch, productStatusFilter, productCategoryFilter, productsPagination.current_page + 1)}
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Categories Tab */}
+        {activeTab === "categories" && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-medium text-charcoal">Category Management</h3>
+                <p className="text-sm text-stone">
+                  {categoriesPagination.total} categories found
+                </p>
+              </div>
+              <Button 
+                onClick={() => setIsCategoryModalOpen(true)}
+                className="bg-soft-beige text-charcoal hover:bg-stone"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Create Category
+              </Button>
+            </div>
+
+            {/* Search Bar */}
+            <div className="bg-warm-white rounded-2xl border border-border p-4">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-stone" />
+                <input
+                  type="text"
+                  placeholder="Search categories..."
+                  value={categorySearch}
+                  onChange={(e) => setCategorySearch(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
+                />
+              </div>
+            </div>
+
+            {/* Categories List */}
+            <div className="bg-warm-white rounded-2xl border border-border">
+              {categoriesLoading ? (
+                <div className="p-8 text-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-soft-beige mx-auto mb-4"></div>
+                  <p className="text-stone">Loading categories...</p>
+                </div>
+              ) : categoriesError ? (
+                <div className="p-8 text-center">
+                  <p className="text-red-500 mb-4">{categoriesError}</p>
+                  <Button onClick={() => fetchCategories(categorySearch, 1)}>
+                    Try Again
+                  </Button>
+                </div>
+              ) : categories.length === 0 ? (
+                <div className="p-8 text-center">
+                  <Package className="h-16 w-16 text-stone mx-auto mb-4" />
+                  <h3 className="text-xl font-medium text-charcoal mb-2">
+                    {categorySearch ? 'No Categories Found' : 'No Categories Yet'}
+                  </h3>
+                  <p className="text-stone mb-6">
+                    {categorySearch 
+                      ? 'Try adjusting your search terms'
+                      : 'Create your first category to organize your products'
+                    }
+                  </p>
+                  {!categorySearch && (
+                    <Button 
+                      onClick={() => setIsCategoryModalOpen(true)}
+                      className="bg-soft-beige text-charcoal hover:bg-stone"
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Create First Category
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-6">
+                  {categories.map((category) => (
+                    <div key={category.id} className="border border-border rounded-lg overflow-hidden hover:shadow-lg transition-shadow">
+                      {/* Category Image */}
+                      <div className="aspect-video bg-gray-100">
+                        <img
+                          src={category.image_url?.replace('http://127.0.0.1:8000', API_BASE_URL)}
+                          alt={category.name}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            console.log('❌ Image failed to load:', category.image_url)
+                            e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2Y3ZjdmNyIvPgogIDx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjOTk5IiBmb250LXNpemU9IjE0Ij5JbWFnZSBOb3QgQXZhaWxhYmxlPC90ZXh0Pgo8L3N2Zz4='
+                          }}
+                          onLoad={() => {
+                            console.log('✅ Image loaded successfully:', category.image_url)
+                          }}
+                        />
+                      </div>
+                      
+                      {/* Category Details */}
+                      <div className="p-4">
+                        <div className="flex items-start justify-between mb-2">
+                          <h4 className="font-medium text-charcoal capitalize">{category.name}</h4>
+                          <span className={`px-2 py-1 text-xs rounded-full ${
+                            category.is_active 
+                              ? 'bg-green-100 text-green-800' 
+                              : 'bg-gray-100 text-gray-800'
+                          }`}>
+                            {category.is_active ? 'Active' : 'Inactive'}
+                          </span>
+                        </div>
+                        
+                        <div className="space-y-1 text-sm text-stone">
+                          <p>Slug: {category.slug}</p>
+                          <p>Products: {category.products_count}</p>
+                          <p>Sort Order: {category.sort_order}</p>
+                        </div>
+                        
+                        <div className="mt-3 pt-3 border-t border-border flex justify-between items-center">
+                          <span className="text-xs text-stone">
+                            Created: {new Date(category.created_at).toLocaleDateString()}
+                          </span>
+                          <div className="flex space-x-2">
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              onClick={() => {
+                                setEditingCategory(category)
+                                setIsCategoryModalOpen(true)
+                              }}
+                            >
+                              <Edit className="h-3 w-3" />
+                            </Button>
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="text-red-600 hover:bg-red-50"
+                              onClick={() => deleteCategory(category.id, category.name)}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Pagination */}
+            {categoriesPagination.last_page > 1 && (
+              <div className="flex justify-center items-center space-x-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={categoriesPagination.current_page === 1}
+                  onClick={() => fetchCategories(categorySearch, categoriesPagination.current_page - 1)}
+                >
+                  Previous
+                </Button>
+                <span className="text-sm text-stone">
+                  Page {categoriesPagination.current_page} of {categoriesPagination.last_page}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={categoriesPagination.current_page === categoriesPagination.last_page}
+                  onClick={() => fetchCategories(categorySearch, categoriesPagination.current_page + 1)}
+                >
+                  Next
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === "customers" && (
+          <div className="bg-warm-white rounded-2xl border border-border p-6">
+            <div className="text-center py-12">
+              <Users className="h-16 w-16 text-stone mx-auto mb-4" />
+              <h3 className="text-xl font-medium text-charcoal mb-2">Customer Management</h3>
+              <p className="text-stone mb-6">View and manage customer accounts and order history</p>
+              <Button variant="outline">Coming Soon</Button>
+            </div>
+          </div>
+        )}
+      </div>
+      
+      {/* Add Product Modal */}
+      <AddProductModal 
+        isOpen={isAddProductModalOpen}
+        onClose={() => setIsAddProductModalOpen(false)}
+      />
+
+      {/* Category Modal */}
+      <CategoryModal 
+        isOpen={isCategoryModalOpen}
+        onClose={() => {
+          setIsCategoryModalOpen(false)
+          setEditingCategory(null)
+        }}
+        category={editingCategory}
+      />
+
+      {/* Edit Product Modal */}
+      <EditProductModal 
+        isOpen={isEditProductModalOpen}
+        onClose={() => {
+          setIsEditProductModalOpen(false)
+          setEditingProduct(null)
+        }}
+        product={editingProduct}
+        onUpdate={handleProductUpdated}
+      />
+
+      {/* Archive Product Confirmation Dialog */}
+      {showDeleteProductConfirm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md mx-4">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+              Archive Product
+            </h3>
+            <p className="text-gray-600 mb-6">
+              Are you sure you want to archive "{deletingProduct?.name}"? The product will be marked as archived and won't be visible to customers.
+            </p>
+            <div className="flex justify-end space-x-3">
+              <Button
+                variant="outline"
+                onClick={cancelDeleteProduct}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={confirmDeleteProduct}
+              >
+                Archive
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Order Modal */}
+      <OrderModal 
+        isOpen={isOrderModalOpen}
+        onClose={() => setIsOrderModalOpen(false)}
+        onOrderCreated={(order) => {
+          console.log('Order created:', order)
+          // You can add order refresh logic here
+        }}
+      />
+
+      {/* Product Details Modal */}
+      {isProductDetailsModalOpen && selectedProductForDetails && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2 sm:p-4">
+          <div className="bg-white rounded-lg max-w-4xl w-full max-h-[95vh] sm:max-h-[90vh] overflow-y-auto m-2 sm:m-0">
+            <div className="p-4 sm:p-6">
+              {/* Header */}
+              <div className="flex justify-between items-start mb-4 sm:mb-6">
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-lg sm:text-2xl font-bold text-gray-900 mb-1 sm:mb-2 truncate">{selectedProductForDetails.name}</h2>
+                  <p className="text-xs sm:text-sm text-gray-600">SKU: {selectedProductForDetails.variants?.[0]?.sku || 'N/A'}</p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsProductDetailsModalOpen(false)}
+                  className="ml-2 flex-shrink-0"
+                >
+                  ×
+                </Button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8">
+                {/* Product Image */}
+                <div>
+                  <div className="aspect-square bg-gray-100 rounded-lg overflow-hidden">
+                    {selectedProductForDetails.primary_image_url ? (
+                      <img
+                        src={selectedProductForDetails.primary_image_url}
+                        alt={selectedProductForDetails.name}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iI2Y3ZjdmNyIvPgogIDx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjOTk5IiBmb250LXNpemU9IjE4Ij5ObyBJbWFnZTwvdGV4dD4KPC9zdmc+'
+                        }}
+                      />
+                    ) : selectedProductForDetails.images && selectedProductForDetails.images.length > 0 ? (
+                      <img
+                        src={selectedProductForDetails.images.find((img: any) => img.is_primary)?.image_url || selectedProductForDetails.images[0].image_url}
+                        alt={selectedProductForDetails.name}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iI2Y3ZjdmNyIvPgogIDx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjOTk5IiBmb250LXNpemU9IjE4Ij5ObyBJbWFnZTwvdGV4dD4KPC9zdmc+'
+                        }}
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Package className="h-16 w-16 text-gray-400" />
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Product Details */}
+                <div className="space-y-6">
+                  {/* Basic Info */}
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-3">Product Information</h3>
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Brand:</span>
+                        <span className="font-medium">{selectedProductForDetails.brand || 'N/A'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Category:</span>
+                        <span className="font-medium">{selectedProductForDetails.category?.name || 'N/A'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Gender:</span>
+                        <span className="font-medium">{selectedProductForDetails.gender || 'N/A'}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Status:</span>
+                        <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
+                          selectedProductForDetails.status === 'active' 
+                            ? 'bg-green-100 text-green-800' 
+                            : selectedProductForDetails.status === 'draft'
+                            ? 'bg-yellow-100 text-yellow-800'
+                            : 'bg-gray-100 text-gray-800'
+                        }`}>
+                          {selectedProductForDetails.status}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-gray-600">Featured:</span>
+                        <span className="font-medium">{selectedProductForDetails.is_featured ? 'Yes' : 'No'}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Description */}
+                  {selectedProductForDetails.description && (
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-3">Description</h3>
+                      <p className="text-gray-600 whitespace-pre-wrap">{selectedProductForDetails.description}</p>
+                    </div>
+                  )}
+
+                  {/* Variants */}
+                  <div>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-3">Variants ({selectedProductForDetails.variants?.length || 0})</h3>
+                    {selectedProductForDetails.variants && selectedProductForDetails.variants.length > 0 ? (
+                      <div className="space-y-3">
+                        {selectedProductForDetails.variants.map((variant: any) => (
+                          <div key={variant.id} className="border border-gray-200 rounded-lg p-3">
+                            <div className="flex gap-3">
+                              {/* Variant Image */}
+                              <div className="flex-shrink-0">
+                                {variant.image ? (
+                                  <img
+                                    src={variant.image}
+                                    alt={`${variant.color_name} ${variant.size_name}`}
+                                    className="w-16 h-16 object-cover rounded-lg border border-gray-200"
+                                  />
+                                ) : variant.images && variant.images.length > 0 ? (
+                                  <img
+                                    src={variant.images.find((img: any) => img.is_primary)?.url || variant.images[0].url}
+                                    alt={variant.images.find((img: any) => img.is_primary)?.alt_text || variant.images[0].alt_text || `${variant.color_name} ${variant.size_name}`}
+                                    className="w-16 h-16 object-cover rounded-lg border border-gray-200"
+                                  />
+                                ) : (
+                                  <div className="w-16 h-16 bg-gray-100 rounded-lg border border-gray-200 flex items-center justify-center">
+                                    <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                  </div>
+                                )}
+                              </div>
+                              
+                              {/* Variant Details */}
+                              <div className="flex-1">
+                                <div className="flex justify-between items-start">
+                                  <div>
+                                    <p className="font-medium text-gray-900">{variant.color_name} - {variant.size_name}</p>
+                                    <p className="text-sm text-gray-600">Age: {variant.age_label}</p>
+                                    <p className="text-sm text-gray-600">SKU: {variant.sku}</p>
+                                  </div>
+                                  <div className="text-right">
+                                    <p className="font-semibold text-gray-900">${Number(variant.price).toFixed(2)}</p>
+                                    <p className="text-sm text-gray-600">Stock: {variant.available_quantity}</p>
+                                    <p className={`text-xs ${variant.is_active ? 'text-green-600' : 'text-red-600'}`}>
+                                      {variant.is_active ? 'Active' : 'Inactive'}
+                                    </p>
+                                  </div>
+                                </div>
+                                
+                                {/* Additional variant images if more than one */}
+                                {variant.images && variant.images.length > 1 && (
+                                  <div className="mt-2 flex gap-1">
+                                    {variant.images.slice(0, 3).map((image: any, index: number) => (
+                                      <img
+                                        key={image.id}
+                                        src={image.url}
+                                        alt={image.alt_text || `Variant image ${index + 1}`}
+                                        className="w-8 h-8 object-cover rounded border border-gray-200"
+                                      />
+                                    ))}
+                                    {variant.images.length > 3 && (
+                                      <div className="w-8 h-8 bg-gray-100 rounded border border-gray-200 flex items-center justify-center text-xs text-gray-600">
+                                        +{variant.images.length - 3}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-gray-600">No variants available</p>
+                    )}
+                  </div>
+
+                  {/* Images */}
+                  {selectedProductForDetails.images && selectedProductForDetails.images.length > 1 && (
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-3">Product Images</h3>
+                      <div className="grid grid-cols-4 gap-2">
+                        {selectedProductForDetails.images.map((image: any) => (
+                          <div key={image.id} className="aspect-square bg-gray-100 rounded overflow-hidden">
+                            <img
+                              src={image.image_url}
+                              alt={selectedProductForDetails.name}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Footer */}
+              <div className="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-3 mt-4 sm:mt-6 pt-4 sm:pt-6 border-t border-gray-200">
+                <Button
+                  variant="outline"
+                  onClick={() => setIsProductDetailsModalOpen(false)}
+                  className="w-full sm:w-auto"
+                >
+                  Close
+                </Button>
+                <Button
+                  onClick={() => {
+                    setIsProductDetailsModalOpen(false)
+                    handleEditProduct(selectedProductForDetails)
+                  }}
+                  className="w-full sm:w-auto"
+                >
+                  Edit Product
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </div>
+  )
+}
