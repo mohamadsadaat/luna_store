@@ -310,170 +310,190 @@ export default function OrderDetailPage() {
     <div className="min-h-screen bg-warm-white">
       {/* Header */}
       <div className="bg-cream border-b border-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          {/* Mobile Header */}
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+            <div className="flex flex-col gap-3">
               <Link href="/admin/orders">
-                <Button variant="ghost" size="sm">
+                <Button variant="ghost" size="sm" className="w-fit">
                   <ArrowLeft className="h-4 w-4 mr-2" />
                   Back to Orders
                 </Button>
               </Link>
               <div>
-                <h1 className="text-3xl md:text-4xl font-light text-charcoal">Order Details</h1>
-                <p className="text-stone mt-2">Order #{order.order_number}</p>
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-light text-charcoal">Order Details</h1>
+                <p className="text-stone mt-1 text-sm sm:text-base">Order #{order.order_number}</p>
               </div>
             </div>
-            {/* Status Messages */}
-            {statusError && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4">
-                {statusError}
-              </div>
-            )}
-            {statusSuccess && (
-              <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg mb-4">
-                {statusSuccess}
-              </div>
-            )}
+            
+            {/* Status Section */}
+            <div className="flex flex-col gap-3">
+              {/* Status Messages */}
+              {statusError && (
+                <div className="bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded-lg text-sm">
+                  {statusError}
+                </div>
+              )}
+              {statusSuccess && (
+                <div className="bg-green-50 border border-green-200 text-green-700 px-3 py-2 rounded-lg text-sm">
+                  {statusSuccess}
+                </div>
+              )}
 
-            <div className="flex items-center gap-2">
-              <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium border ${getStatusColor(order.status)}`}>
-                {getStatusIcon(order.status)}
-                {getStatusLabel(order.status)}
-              </span>
-              <select
-                value={order.status}
-                onChange={(e) => updateOrderStatus(e.target.value)}
-                disabled={updatingStatus}
-                className="px-3 py-1 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-soft-beige disabled:opacity-50"
-              >
-                <option value="pending">Pending</option>
-                <option value="confirmed">Confirmed</option>
-                <option value="preparing">Preparing</option>
-                <option value="shipped">Shipped</option>
-                <option value="delivered">Delivered</option>
-                <option value="cancelled">Cancelled</option>
-              </select>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs sm:text-sm font-medium border ${getStatusColor(order.status)}`}>
+                  {getStatusIcon(order.status)}
+                  {getStatusLabel(order.status)}
+                </span>
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <select
+                    value={order.status}
+                    onChange={(e) => updateOrderStatus(e.target.value)}
+                    disabled={updatingStatus}
+                    className="px-3 py-1 border border-border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-soft-beige disabled:opacity-50 w-full sm:w-auto"
+                  >
+                    <option value="pending">Pending</option>
+                    <option value="confirmed">Confirmed</option>
+                    <option value="preparing">Preparing</option>
+                    <option value="shipped">Shipped</option>
+                    <option value="delivered">Delivered</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                  {updatingStatus && (
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-soft-beige flex-shrink-0"></div>
+                  )}
+                </div>
+              </div>
               
               {/* Status Rules Info */}
               {order.status === 'cancelled' && (
-                <span className="text-xs text-red-600 ml-2">
+                <span className="text-xs text-red-600">
                   ⚠️ Cannot be reopened
                 </span>
               )}
               {order.status === 'delivered' && (
-                <span className="text-xs text-green-600 ml-2">
+                <span className="text-xs text-green-600">
                   ✅ Final status
                 </span>
-              )}
-              {updatingStatus && (
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-soft-beige"></div>
               )}
             </div>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Customer Information */}
-          <div className="lg:col-span-1">
-            <div className="bg-warm-white rounded-2xl border border-border p-6 mb-6">
-              <h3 className="font-medium text-charcoal mb-4 flex items-center gap-2">
-                <User className="h-5 w-5" />
-                Customer Information
-              </h3>
-              <div className="space-y-3">
-                <div>
-                  <p className="text-sm text-stone">Name</p>
-                  <p className="font-medium text-charcoal">{order.customer_name}</p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="space-y-6">
+          {/* Customer Information - Mobile First */}
+          <div className="bg-warm-white rounded-2xl border border-border p-4 sm:p-6">
+            <h3 className="font-medium text-charcoal mb-4 flex items-center gap-2 text-lg">
+              <User className="h-5 w-5" />
+              Customer Information
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <p className="text-sm text-stone mb-1">Name</p>
+                <p className="font-medium text-charcoal break-words">{order.customer_name}</p>
+              </div>
+              <div>
+                <p className="text-sm text-stone mb-1">Phone</p>
+                <p className="font-medium text-charcoal flex items-center gap-2">
+                  <Phone className="h-4 w-4 flex-shrink-0" />
+                  <span className="break-all">{order.customer_phone}</span>
+                </p>
+              </div>
+              <div className="sm:col-span-2">
+                <p className="text-sm text-stone mb-1">Address</p>
+                <p className="font-medium text-charcoal flex items-start gap-2">
+                  <MapPin className="h-4 w-4 flex-shrink-0 mt-0.5" />
+                  <span className="break-words">{order.customer_address}</span>
+                </p>
+                <p className="text-sm text-stone mt-1">{order.city}</p>
+              </div>
+              {order.notes && (
+                <div className="sm:col-span-2">
+                  <p className="text-sm text-stone mb-1">Notes</p>
+                  <p className="text-stone italic break-words">{order.notes}</p>
                 </div>
-                <div>
-                  <p className="text-sm text-stone">Phone</p>
-                  <p className="font-medium text-charcoal flex items-center gap-2">
-                    <Phone className="h-4 w-4" />
-                    {order.customer_phone}
-                  </p>
+              )}
+            </div>
+          </div>
+
+          {/* Order Summary - Mobile Card */}
+          <div className="bg-warm-white rounded-2xl border border-border p-4 sm:p-6">
+            <h3 className="font-medium text-charcoal mb-4 flex items-center gap-2 text-lg">
+              <CreditCard className="h-5 w-5" />
+              Order Summary
+            </h3>
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-stone text-sm sm:text-base">Subtotal ({order.items_count} items)</span>
+                <span className="font-medium text-charcoal text-sm sm:text-base">${parseFloat(order.subtotal).toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-stone text-sm sm:text-base">Shipping Fee</span>
+                <span className="font-medium text-charcoal text-sm sm:text-base">${parseFloat(order.shipping_fee).toFixed(2)}</span>
+              </div>
+              <div className="border-t pt-3">
+                <div className="flex justify-between items-center">
+                  <span className="font-medium text-charcoal text-base sm:text-lg">Total</span>
+                  <span className="font-bold text-charcoal text-lg sm:text-xl">${parseFloat(order.total).toFixed(2)}</span>
                 </div>
-                <div>
-                  <p className="text-sm text-stone">Address</p>
-                  <p className="font-medium text-charcoal flex items-center gap-2">
-                    <MapPin className="h-4 w-4" />
-                    {order.customer_address}
-                  </p>
-                  <p className="text-sm text-stone mt-1">{order.city}</p>
-                </div>
-                {order.notes && (
-                  <div>
-                    <p className="text-sm text-stone">Notes</p>
-                    <p className="text-stone italic">{order.notes}</p>
-                  </div>
-                )}
               </div>
             </div>
-
-            {/* Order Summary */}
-            <div className="bg-warm-white rounded-2xl border border-border p-6">
-              <h3 className="font-medium text-charcoal mb-4 flex items-center gap-2">
-                <CreditCard className="h-5 w-5" />
-                Order Summary
-              </h3>
-              <div className="space-y-3">
-                <div className="flex justify-between">
-                  <span className="text-stone">Subtotal ({order.items_count} items)</span>
-                  <span className="font-medium text-charcoal">${parseFloat(order.subtotal).toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-stone">Shipping Fee</span>
-                  <span className="font-medium text-charcoal">${parseFloat(order.shipping_fee).toFixed(2)}</span>
-                </div>
-                <div className="border-t pt-3">
-                  <div className="flex justify-between">
-                    <span className="font-medium text-charcoal">Total</span>
-                    <span className="font-lg font-bold text-charcoal">${parseFloat(order.total).toFixed(2)}</span>
-                  </div>
-                </div>
-              </div>
-              <div className="mt-4 pt-4 border-t">
-                <p className="text-sm text-stone">Placed on</p>
-                <p className="font-medium text-charcoal">
-                  {new Date(order.placed_at).toLocaleDateString()} at {new Date(order.placed_at).toLocaleTimeString()}
+            <div className="mt-4 pt-4 border-t">
+              <p className="text-sm text-stone mb-1">Placed on</p>
+              <div className="space-y-1">
+                <p className="font-medium text-charcoal text-sm sm:text-base">
+                  {new Date(order.placed_at).toLocaleDateString('en-US', {
+                    weekday: 'short',
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                  })}
+                </p>
+                <p className="text-sm text-stone">
+                  {new Date(order.placed_at).toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                  })}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Order Items */}
-          <div className="lg:col-span-2">
-            <div className="bg-warm-white rounded-2xl border border-border p-6">
-              <h3 className="font-medium text-charcoal mb-6">Order Items ({order.items_count})</h3>
-              <div className="space-y-4">
-                {order.items.map((item) => (
-                  <div key={item.id} className="border border-border rounded-lg p-4">
-                    <div className="flex flex-col sm:flex-row gap-4">
-                      <div className="flex-1">
-                        <h4 className="font-medium text-charcoal mb-1">{item.product_name_snapshot}</h4>
-                        <p className="text-sm text-stone mb-2">{item.variant_snapshot}</p>
-                        <p className="text-xs text-stone">SKU: {item.sku_snapshot}</p>
+          {/* Order Items - Mobile Optimized */}
+          <div className="bg-warm-white rounded-2xl border border-border p-4 sm:p-6">
+            <h3 className="font-medium text-charcoal mb-6 text-lg">Order Items ({order.items_count})</h3>
+            <div className="space-y-4">
+              {order.items.map((item) => (
+                <div key={item.id} className="border border-border rounded-lg p-4">
+                  <div className="flex flex-col gap-4">
+                    {/* Product Info */}
+                    <div>
+                      <h4 className="font-medium text-charcoal mb-2 text-base sm:text-lg">{item.product_name_snapshot}</h4>
+                      <p className="text-sm text-stone mb-1">{item.variant_snapshot}</p>
+                      <p className="text-xs text-stone">SKU: {item.sku_snapshot}</p>
+                    </div>
+                    
+                    {/* Price and Quantity - Vertical Layout */}
+                    <div className="space-y-3">
+                      <div className="flex justify-between items-center py-2 border-b border-border/50">
+                        <p className="text-xs text-stone">Quantity</p>
+                        <p className="font-medium text-charcoal text-base">{item.quantity}</p>
                       </div>
-                      <div className="flex items-center gap-4">
-                        <div className="text-center">
-                          <p className="text-sm text-stone">Quantity</p>
-                          <p className="font-medium text-charcoal">{item.quantity}</p>
-                        </div>
-                        <div className="text-center">
-                          <p className="text-sm text-stone">Unit Price</p>
-                          <p className="font-medium text-charcoal">${parseFloat(item.unit_price).toFixed(2)}</p>
-                        </div>
-                        <div className="text-center">
-                          <p className="text-sm text-stone">Total</p>
-                          <p className="font-medium text-charcoal">${parseFloat(item.line_total).toFixed(2)}</p>
-                        </div>
+                      <div className="flex justify-between items-center py-2 border-b border-border/50">
+                        <p className="text-xs text-stone">Unit Price</p>
+                        <p className="font-medium text-charcoal text-base">${parseFloat(item.unit_price).toFixed(2)}</p>
+                      </div>
+                      <div className="flex justify-between items-center py-2">
+                        <p className="text-sm font-medium text-stone">Total</p>
+                        <p className="font-bold text-charcoal text-lg">${parseFloat(item.line_total).toFixed(2)}</p>
                       </div>
                     </div>
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>

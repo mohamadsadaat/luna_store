@@ -341,10 +341,18 @@ export default function OrdersPage() {
                       </td>
                       <td className="px-6 py-4">
                         <div className="text-sm text-stone">
-                          {new Date(order.placed_at).toLocaleDateString()}
+                          {new Date(order.placed_at).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric'
+                          })}
                         </div>
                         <div className="text-xs text-stone">
-                          {new Date(order.placed_at).toLocaleTimeString()}
+                          {new Date(order.placed_at).toLocaleTimeString('en-US', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: true
+                          })}
                         </div>
                       </td>
                       <td className="px-6 py-4">
