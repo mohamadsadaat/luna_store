@@ -62,6 +62,7 @@ interface Category {
 export default function ProductsPage() {
   const searchParams = useSearchParams()
   const categoryIdFromUrl = searchParams.get("category_id") ?? ""
+  const genderFromUrl = searchParams.get("gender") ?? ""
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
@@ -70,10 +71,11 @@ export default function ProductsPage() {
   // Search and filters
   const [searchTerm, setSearchTerm] = useState("")
   const [categoryOverride, setCategoryOverride] = useState<string | null>(null)
-  const [selectedGender, setSelectedGender] = useState("")
+  const [genderOverride, setGenderOverride] = useState<string | null>(null)
   const [sortBy, setSortBy] = useState("name")
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
   const selectedCategory = categoryOverride ?? categoryIdFromUrl
+  const selectedGender = genderOverride ?? genderFromUrl
   
   // Pagination
   const [pagination, setPagination] = useState({
@@ -300,7 +302,7 @@ export default function ProductsPage() {
 
               <select
                 value={selectedGender}
-                onChange={(e) => setSelectedGender(e.target.value)}
+                onChange={(e) => setGenderOverride(e.target.value)}
                 className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
               >
                 <option value="">All Genders</option>
