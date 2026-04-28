@@ -15,7 +15,6 @@ export function Header() {
   const navigation = [
     { name: "Home", href: "/" },
     { name: "Collection", href: "/collections" },
-    { name: "About Us", href: "/about" },
   ]
 
   return (
