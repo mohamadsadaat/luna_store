@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { ShoppingCart, Search, Menu, X, User } from "lucide-react"
+import { ShoppingCart, Search, Menu, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useState } from "react"
 import { SearchModal } from "@/components/search/search-modal"
@@ -14,11 +14,8 @@ export function Header() {
 
   const navigation = [
     { name: "Home", href: "/" },
-    { name: "Baby (0-2)", href: "/category/baby" },
-    { name: "Toddler (2-5)", href: "/category/toddler" },
-    { name: "Kids (5-12)", href: "/category/kids" },
-    { name: "Collections", href: "/collections" },
-    { name: "About", href: "/about" },
+    { name: "Collection", href: "/collections" },
+    { name: "About Us", href: "/about" },
   ]
 
   return (

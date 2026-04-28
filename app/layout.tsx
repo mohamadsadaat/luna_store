@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/layout/header";
-import { Footer } from "@/components/layout/footer";
 import { CartProvider } from "@/lib/cart-context";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -30,7 +29,6 @@ export default function RootLayout({
         <CartProvider>
           <Header />
           <main className="flex-1">{children}</main>
-          <Footer />
         </CartProvider>
       </body>
     </html>
