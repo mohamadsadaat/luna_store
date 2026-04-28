@@ -8,21 +8,14 @@ import {
   Package, 
   Users, 
   TrendingUp, 
-  AlertTriangle, 
   Plus,
   Search,
-  Filter,
-  Download,
   Eye,
   Edit,
   Trash2,
   BarChart3,
   DollarSign,
-  Truck,
-  Clock,
-  CheckCircle,
-  XCircle,
-  MoreHorizontal
+  Truck
 } from "lucide-react"
 import { AddProductModal } from "@/components/admin/add-product-modal"
 import { CategoryModal } from "@/components/admin/category-modal"
@@ -108,6 +101,13 @@ interface Product {
   updated_at: string
 }
 
+interface OrderCountsSummary {
+  active_orders_count: number
+  delivered_orders_count: number
+  cancelled_orders_count: number
+  total_orders_count: number
+}
+
 const mockStats: DashboardStats = {
   totalRevenue: 45678,
   totalOrders: 234,
@@ -163,6 +163,13 @@ const mockOrders: Order[] = [
     paymentMethod: "Card"
   }
 ]
+
+const fallbackOrderCounts: OrderCountsSummary = {
+  active_orders_count: mockOrders.filter((order) => order.status !== "delivered" && order.status !== "cancelled").length,
+  delivered_orders_count: mockOrders.filter((order) => order.status === "delivered").length,
+  cancelled_orders_count: mockOrders.filter((order) => order.status === "cancelled").length,
+  total_orders_count: mockOrders.length,
+}
 
 const mockProducts: Product[] = [
   {
@@ -363,6 +370,7 @@ export default function AdminDashboard() {
 
   // Order modal state
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false)
+  const [orderCounts, setOrderCounts] = useState<OrderCountsSummary>(fallbackOrderCounts)
 
   // Product details modal state
   const [isProductDetailsModalOpen, setIsProductDetailsModalOpen] = useState(false)
@@ -749,6 +757,37 @@ export default function AdminDashboard() {
     }
   }
 
+  const fetchOrderCounts = useCallback(async () => {
+    try {
+      const token = localStorage.getItem('auth_token')
+      if (!token) {
+        return
+      }
+
+      const response = await fetch(`${API_BASE_URL}/api/admin/orders/active-count`, {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        }
+      })
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+
+      const data = await response.json()
+      setOrderCounts({
+        active_orders_count: Number(data.active_orders_count ?? 0),
+        delivered_orders_count: Number(data.delivered_orders_count ?? 0),
+        cancelled_orders_count: Number(data.cancelled_orders_count ?? 0),
+        total_orders_count: Number(data.total_orders_count ?? 0),
+      })
+    } catch (error) {
+      console.error('Error fetching order counts:', error)
+    }
+  }, [])
+
   useEffect(() => {
     if (activeTab === 'categories') {
       fetchCategories(categorySearch, 1)
@@ -768,6 +807,14 @@ export default function AdminDashboard() {
     
     return () => clearTimeout(timer)
   }, [categorySearch, productSearch, productStatusFilter, productCategoryFilter, activeTab, fetchCategories, fetchProducts])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchOrderCounts()
+    }, 0)
+
+    return () => clearTimeout(timer)
+  }, [fetchOrderCounts])
 
   // Listen for category creation and update events
   useEffect(() => {
@@ -823,42 +870,105 @@ export default function AdminDashboard() {
     return matchesSearch && matchesStatus
   })
 
-  // Note: Filtering is now handled by the API fetchProducts function
-  // This filteredProducts is kept for backward compatibility but should not be used
-  const filteredProducts = products
+  const recentOrders = filteredOrders.slice(0, 4)
+  const totalOrdersCount = orderCounts.total_orders_count
+  const otherOrdersCount = orderCounts.active_orders_count
+  const shippedOrders = mockOrders.filter((order) => order.status === "shipped").length
+  const deliveredOrders = orderCounts.delivered_orders_count
+  const cancelledOrders = orderCounts.cancelled_orders_count
+  const spotlightProducts = mockProducts.slice(0, 3)
+
+  const dashboardTabs = [
+    { id: "overview", name: "Overview", hint: "Pulse", icon: TrendingUp },
+    { id: "orders", name: "Orders", hint: "Fulfillment", icon: ShoppingCart },
+    { id: "products", name: "Products", hint: "Catalog", icon: Package },
+    { id: "categories", name: "Categories", hint: "Structure", icon: Package },
+    { id: "customers", name: "Customers", hint: "Audience", icon: Users },
+  ] as const
+
+  const overviewStats = [
+    {
+      label: "Revenue",
+      value: `$${new Intl.NumberFormat('en-US').format(mockStats.totalRevenue)}`,
+      change: "+12%",
+      detail: "$5,234 vs last month",
+      icon: DollarSign,
+      iconClassName: "bg-emerald-100 text-emerald-700",
+      changeClassName: "text-emerald-600",
+    },
+    {
+      label: "Orders",
+      value: `${totalOrdersCount}`,
+      detail: "Total across all order statuses",
+      icon: ShoppingCart,
+      iconClassName: "bg-sky-100 text-sky-700",
+      breakdown: [
+        { label: "Other", value: otherOrdersCount },
+        { label: "Completed", value: deliveredOrders },
+        { label: "Cancelled", value: cancelledOrders },
+      ],
+    },
+    {
+      label: "Products",
+      value: `${mockStats.totalProducts}`,
+      change: `${mockStats.lowStockItems} low`,
+      detail: "Catalog health is stable",
+      icon: Package,
+      iconClassName: "bg-amber-100 text-amber-700",
+      changeClassName: "text-amber-600",
+    },
+  ] as const
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-light text-charcoal mb-2">Admin Dashboard</h1>
-          <p className="text-stone">Manage your store operations and inventory</p>
-        </div>
+    <div className="min-h-screen">
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
+        <section className="rounded-[32px] border border-border bg-gradient-to-br from-warm-white via-cream to-soft-beige/20 p-5 shadow-[0_24px_80px_rgba(61,61,61,0.08)] sm:p-6">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button
+              onClick={() => setIsAddProductModalOpen(true)}
+              className="h-11 rounded-full bg-charcoal px-6 text-sm font-medium text-warm-white hover:bg-charcoal/90"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add product
+            </Button>
+            <Link href="/admin/orders" className="sm:inline-flex">
+              <Button
+                variant="outline"
+                className="h-11 w-full rounded-full border-soft-beige/50 bg-warm-white/80 px-6 text-sm font-medium text-charcoal hover:bg-soft-beige/10 sm:w-auto"
+              >
+                <Truck className="mr-2 h-4 w-4" />
+                Open orders board
+              </Button>
+            </Link>
+          </div>
+        </section>
 
-        {/* Navigation Tabs */}
-        <div className="border-b border-border mb-8">
-          <nav className="flex space-x-6 sm:space-x-8 overflow-x-auto pb-2 sm:pb-0">
-            {[
-              { id: "overview", name: "Overview", icon: TrendingUp },
-              { id: "orders", name: "Orders", icon: ShoppingCart },
-              { id: "products", name: "Products", icon: Package },
-              { id: "categories", name: "Categories", icon: Package },
-              { id: "customers", name: "Customers", icon: Users }
-            ].map(tab => {
+        <div className="rounded-[28px] border border-border bg-warm-white/80 p-2 shadow-[0_18px_50px_rgba(61,61,61,0.06)] backdrop-blur-md">
+          <nav className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:flex xl:flex-wrap">
+            {dashboardTabs.map((tab) => {
               const Icon = tab.icon
+
               return (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center space-x-2 py-4 border-b-2 transition-colors whitespace-nowrap min-w-fit ${
+                  className={`flex min-w-0 items-center gap-3 rounded-2xl px-4 py-3 text-left transition-all ${
                     activeTab === tab.id
-                      ? "border-soft-beige text-charcoal"
-                      : "border-transparent text-stone hover:text-charcoal"
+                      ? "bg-charcoal text-warm-white shadow-[0_14px_30px_rgba(61,61,61,0.18)]"
+                      : "bg-transparent text-stone hover:bg-soft-beige/12 hover:text-charcoal"
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
-                  <span className="text-sm sm:text-base">{tab.name}</span>
+                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${
+                    activeTab === tab.id ? "bg-white/14 text-warm-white" : "bg-soft-beige/18 text-charcoal"
+                  }`}>
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{tab.name}</p>
+                    <p className={`truncate text-xs ${activeTab === tab.id ? "text-warm-white/70" : "text-stone"}`}>
+                      {tab.hint}
+                    </p>
+                  </div>
                 </button>
               )
             })}
@@ -867,171 +977,189 @@ export default function AdminDashboard() {
 
         {/* Overview Tab */}
         {activeTab === "overview" && (
-          <div className="space-y-8">
-            {/* Strategic Overview Header */}
-            <div>
-              <h2 className="text-2xl font-light text-charcoal mb-2">Strategic Overview</h2>
-              <p className="text-stone">Real-time metrics for sales, pending orders, and critical stock alerts</p>
-            </div>
+          <div className="space-y-6">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {overviewStats.map((stat) => {
+                const Icon = stat.icon
 
-            {/* Enhanced Stats Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className="bg-warm-white rounded-2xl p-6 border border-border">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 bg-soft-beige rounded-full flex items-center justify-center">
-                    <DollarSign className="h-6 w-6 text-charcoal" />
-                  </div>
-                  <span className="text-sm text-green-600 font-medium">+12%</span>
-                </div>
-                <h3 className="text-2xl font-light text-charcoal">${new Intl.NumberFormat('en-US').format(mockStats.totalRevenue)}</h3>
-                <p className="text-sm text-stone">Total Revenue</p>
-                <div className="mt-2 text-xs text-stone">
-                  <span className="text-green-600">↑ $5,234</span> from last month
-                </div>
-              </div>
-
-              <div className="bg-warm-white rounded-2xl p-6 border border-border">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 bg-soft-beige rounded-full flex items-center justify-center">
-                    <ShoppingCart className="h-6 w-6 text-charcoal" />
-                  </div>
-                  <span className="text-sm text-green-600 font-medium">+8%</span>
-                </div>
-                <h3 className="text-2xl font-light text-charcoal">{mockStats.totalOrders}</h3>
-                <p className="text-sm text-stone">Total Orders</p>
-                <div className="mt-2 text-xs text-stone">
-                  <span className="text-green-600">↑ 18</span> from last week
-                </div>
-              </div>
-
-              <div className="bg-warm-white rounded-2xl p-6 border border-border">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 bg-soft-beige rounded-full flex items-center justify-center">
-                    <Package className="h-6 w-6 text-charcoal" />
-                  </div>
-                  <span className="text-sm text-stone font-medium">+2</span>
-                </div>
-                <h3 className="text-2xl font-light text-charcoal">{mockStats.totalProducts}</h3>
-                <p className="text-sm text-stone">Total Products</p>
-                <div className="mt-2 text-xs text-stone">
-                  <span className="text-yellow-600">⚠️</span> {mockStats.lowStockItems} low stock
-                </div>
-              </div>
-
-              <div className="bg-warm-white rounded-2xl p-6 border border-border">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="w-12 h-12 bg-soft-beige rounded-full flex items-center justify-center">
-                    <Users className="h-6 w-6 text-charcoal" />
-                  </div>
-                  <span className="text-sm text-green-600 font-medium">+15%</span>
-                </div>
-                <h3 className="text-2xl font-light text-charcoal">{mockStats.totalCustomers}</h3>
-                <p className="text-sm text-stone">Total Customers</p>
-                <div className="mt-2 text-xs text-stone">
-                  <span className="text-green-600">↑ 23</span> new this week
-                </div>
-              </div>
-            </div>
-
-            {/* Sales Chart Placeholder */}
-            <div className="bg-warm-white rounded-2xl border border-border p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="font-medium text-charcoal">Sales Overview</h3>
-                <div className="flex space-x-2">
-                  <Button variant="outline" size="sm">Week</Button>
-                  <Button variant="outline" size="sm">Month</Button>
-                  <Button size="sm" className="bg-soft-beige text-charcoal">Year</Button>
-                </div>
-              </div>
-              <div className="h-64 bg-gradient-to-br from-soft-beige/10 to-stone/10 rounded-lg flex items-center justify-center">
-                <div className="text-center">
-                  <BarChart3 className="h-12 w-12 text-stone mx-auto mb-2" />
-                  <p className="text-stone">Sales Chart</p>
-                  <p className="text-sm text-stone">Revenue trends over time</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Alerts */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-warm-white rounded-2xl p-6 border border-border">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-medium text-charcoal">Pending Orders</h3>
-                  <AlertTriangle className="h-5 w-5 text-yellow-600" />
-                </div>
-                <p className="text-3xl font-light text-charcoal mb-2">{mockStats.pendingOrders}</p>
-                <p className="text-sm text-stone">Orders awaiting processing</p>
-                <Link href="/admin/orders">
-                  <Button variant="outline" size="sm" className="mt-4">
-                    View All Orders
-                  </Button>
-                </Link>
-              </div>
-
-              <div className="bg-warm-white rounded-2xl p-6 border border-border">
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="font-medium text-charcoal">Low Stock Items</h3>
-                  <Package className="h-5 w-5 text-red-600" />
-                </div>
-                <p className="text-3xl font-light text-charcoal mb-2">{mockStats.lowStockItems}</p>
-                <p className="text-sm text-stone">Items need restocking</p>
-                <Button variant="outline" size="sm" className="mt-4">
-                  Manage Inventory
-                </Button>
-              </div>
-            </div>
-
-            {/* Recent Orders */}
-            <div className="bg-warm-white rounded-2xl border border-border p-6">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="font-medium text-charcoal">Recent Orders</h3>
-                <div className="flex space-x-2">
-                  <Button 
-                    variant="default" 
-                    size="sm" 
-                    onClick={() => setIsOrderModalOpen(true)}
-                    className="bg-blue-600 hover:bg-blue-700"
-                  >
-                    Create Order
-                  </Button>
-                  <Button variant="outline" size="sm">
-                    View All
-                  </Button>
-                </div>
-              </div>
-              
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead>
-                    <tr className="border-b border-border">
-                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Order #</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Customer</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Items</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Total</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-stone">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {mockOrders.slice(0, 5).map(order => (
-                      <tr key={order.id} className="border-b border-border">
-                        <td className="py-3 px-4 text-sm text-charcoal">{order.orderNumber}</td>
-                        <td className="py-3 px-4">
-                          <div>
-                            <p className="text-sm text-charcoal">{order.customerName}</p>
-                            <p className="text-xs text-stone">{order.customerEmail}</p>
+                return (
+                  <div key={stat.label} className="rounded-3xl border border-border bg-warm-white p-5">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="text-sm font-medium text-stone">{stat.label}</p>
+                        <p className="mt-3 text-3xl font-semibold tracking-tight text-charcoal">{stat.value}</p>
+                        {"breakdown" in stat && (
+                          <p className="mt-1 text-xs text-stone">{stat.detail}</p>
+                        )}
+                      </div>
+                      <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${stat.iconClassName}`}>
+                        <Icon className="h-5 w-5" />
+                      </div>
+                    </div>
+                    {"breakdown" in stat ? (
+                      <div className="mt-5 grid grid-cols-3 gap-2">
+                        {stat.breakdown.map((item) => (
+                          <div key={item.label} className="rounded-2xl bg-cream/60 px-3 py-2">
+                            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">
+                              {item.label}
+                            </p>
+                            <p className="mt-1 text-lg font-semibold text-charcoal">{item.value}</p>
                           </div>
-                        </td>
-                        <td className="py-3 px-4 text-sm text-charcoal">{order.items}</td>
-                        <td className="py-3 px-4 text-sm text-charcoal">${order.total}</td>
-                        <td className="py-3 px-4">
-                          <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(order.status)}`}>
-                            {order.status}
-                          </span>
-                        </td>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="mt-5 flex items-center justify-between gap-3 text-sm">
+                        <span className={`font-semibold ${stat.changeClassName}`}>{stat.change}</span>
+                        <span className="text-right text-xs text-stone">{stat.detail}</span>
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+
+            <div className="grid gap-6 xl:grid-cols-[1.28fr_0.92fr]">
+              <div className="rounded-3xl border border-border bg-warm-white p-5 sm:p-6">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">Operations</p>
+                    <h3 className="mt-2 text-2xl font-semibold tracking-tight text-charcoal">Recent orders</h3>
+                  </div>
+                  <div className="flex flex-col gap-3 sm:flex-row">
+                    <Button
+                      variant="default"
+                      size="sm"
+                      onClick={() => setIsOrderModalOpen(true)}
+                      className="rounded-full bg-charcoal px-4 text-warm-white hover:bg-charcoal/90"
+                    >
+                      Create order
+                    </Button>
+                    <Link href="/admin/orders" className="sm:inline-flex">
+                      <Button variant="outline" size="sm" className="w-full rounded-full border-soft-beige/50 sm:w-auto">
+                        View all
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="mt-6 space-y-3 md:hidden">
+                  {recentOrders.map((order) => (
+                    <div key={order.id} className="rounded-2xl border border-border bg-cream/50 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-semibold text-charcoal">{order.orderNumber}</p>
+                          <p className="mt-1 text-sm text-stone">{order.customerName}</p>
+                          <p className="text-xs text-stone">{order.customerEmail}</p>
+                        </div>
+                        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${getStatusColor(order.status)}`}>
+                          {order.status}
+                        </span>
+                      </div>
+                      <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                        <div className="rounded-2xl bg-white px-3 py-2">
+                          <p className="text-xs uppercase tracking-[0.18em] text-stone">Items</p>
+                          <p className="mt-1 font-semibold text-charcoal">{order.items}</p>
+                        </div>
+                        <div className="rounded-2xl bg-white px-3 py-2">
+                          <p className="text-xs uppercase tracking-[0.18em] text-stone">Total</p>
+                          <p className="mt-1 font-semibold text-charcoal">${order.total}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-6 hidden overflow-x-auto md:block">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="border-b border-border">
+                        <th className="px-4 py-3 text-left text-sm font-medium text-stone">Order #</th>
+                        <th className="px-4 py-3 text-left text-sm font-medium text-stone">Customer</th>
+                        <th className="px-4 py-3 text-left text-sm font-medium text-stone">Items</th>
+                        <th className="px-4 py-3 text-left text-sm font-medium text-stone">Total</th>
+                        <th className="px-4 py-3 text-left text-sm font-medium text-stone">Status</th>
                       </tr>
+                    </thead>
+                    <tbody>
+                      {recentOrders.map((order) => (
+                        <tr key={order.id} className="border-b border-border last:border-0">
+                          <td className="px-4 py-4 text-sm font-medium text-charcoal">{order.orderNumber}</td>
+                          <td className="px-4 py-4">
+                            <div>
+                              <p className="text-sm font-medium text-charcoal">{order.customerName}</p>
+                              <p className="text-xs text-stone">{order.customerEmail}</p>
+                            </div>
+                          </td>
+                          <td className="px-4 py-4 text-sm text-charcoal">{order.items}</td>
+                          <td className="px-4 py-4 text-sm text-charcoal">${order.total}</td>
+                          <td className="px-4 py-4">
+                            <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${getStatusColor(order.status)}`}>
+                              {order.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="space-y-6">
+                <div className="rounded-3xl border border-border bg-warm-white p-5 sm:p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">Catalog</p>
+                      <h3 className="mt-2 text-2xl font-semibold tracking-tight text-charcoal">Spotlight products</h3>
+                    </div>
+                    <BarChart3 className="h-5 w-5 text-stone" />
+                  </div>
+                  <div className="mt-6 space-y-3">
+                    {spotlightProducts.map((product) => (
+                      <div key={product.id} className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-cream/50 px-4 py-3">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-charcoal">{product.name}</p>
+                          <p className="mt-1 text-xs text-stone">
+                            {product.category?.name} / {product.variants?.length || 0} variants
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-semibold text-charcoal">${product.base_price?.toFixed(2)}</p>
+                          <span className={`mt-1 inline-flex rounded-full px-2 py-1 text-[11px] font-medium ${getStatusColor(product.status)}`}>
+                            {product.status}
+                          </span>
+                        </div>
+                      </div>
                     ))}
-                  </tbody>
-                </table>
+                  </div>
+                </div>
+
+                <div className="rounded-3xl border border-border bg-warm-white p-5 sm:p-6">
+                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">Next actions</p>
+                  <div className="mt-4 grid gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("products")}
+                      className="flex items-center justify-between rounded-2xl border border-border bg-cream/50 px-4 py-3 text-left transition hover:border-soft-beige/60 hover:bg-soft-beige/10"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-charcoal">Review inventory</p>
+                        <p className="text-xs text-stone">Check product details and stock quickly.</p>
+                      </div>
+                      <Package className="h-5 w-5 text-stone" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("categories")}
+                      className="flex items-center justify-between rounded-2xl border border-border bg-cream/50 px-4 py-3 text-left transition hover:border-soft-beige/60 hover:bg-soft-beige/10"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-charcoal">Update categories</p>
+                        <p className="text-xs text-stone">Keep collection grouping clean across storefront pages.</p>
+                      </div>
+                      <TrendingUp className="h-5 w-5 text-stone" />
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1040,14 +1168,44 @@ export default function AdminDashboard() {
         {/* Orders Tab */}
         {activeTab === "orders" && (
           <div className="space-y-6">
-            <div className="bg-warm-white rounded-2xl border border-border p-6">
-              <div className="text-center py-12">
-                <p className="text-stone mb-4">Loading orders management...</p>
-                <Link href="/admin/orders">
-                  <Button>
-                    Go to Orders Page
-                  </Button>
-                </Link>
+            <div className="rounded-3xl border border-border bg-warm-white p-6 sm:p-8">
+              <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">Orders</p>
+                  <h2 className="mt-2 text-3xl font-semibold tracking-tight text-charcoal">Use the dedicated order board for detailed fulfillment work.</h2>
+                  <p className="mt-3 max-w-xl text-sm leading-7 text-stone">
+                    The full orders workspace already includes stronger filtering and status workflows. This landing state now guides mobile users cleanly into that page.
+                  </p>
+                  <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                    <Link href="/admin/orders" className="sm:inline-flex">
+                      <Button className="h-11 w-full rounded-full bg-charcoal px-6 text-warm-white hover:bg-charcoal/90 sm:w-auto">
+                        Open orders board
+                      </Button>
+                    </Link>
+                    <Button
+                      variant="outline"
+                      onClick={() => setIsOrderModalOpen(true)}
+                      className="h-11 rounded-full border-soft-beige/50 px-6"
+                    >
+                      Create order
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+                  <div className="rounded-2xl bg-cream/60 p-4">
+                    <p className="text-sm font-medium text-stone">Pending</p>
+                    <p className="mt-2 text-3xl font-semibold text-charcoal">{mockStats.pendingOrders}</p>
+                  </div>
+                  <div className="rounded-2xl bg-cream/60 p-4">
+                    <p className="text-sm font-medium text-stone">Shipped</p>
+                    <p className="mt-2 text-3xl font-semibold text-charcoal">{shippedOrders}</p>
+                  </div>
+                  <div className="rounded-2xl bg-cream/60 p-4">
+                    <p className="text-sm font-medium text-stone">Delivered</p>
+                    <p className="mt-2 text-3xl font-semibold text-charcoal">{deliveredOrders}</p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1057,28 +1215,31 @@ export default function AdminDashboard() {
         {/* Products Tab */}
         {activeTab === "products" && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-medium text-charcoal">Inventory Management</h3>
-                <p className="text-sm text-stone">
-                  {productsPagination.total} products found
-                </p>
+            <div className="rounded-3xl border border-border bg-warm-white p-5 sm:p-6">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">Catalog</p>
+                  <h3 className="mt-2 text-2xl font-semibold tracking-tight text-charcoal">Inventory management</h3>
+                  <p className="mt-2 text-sm text-stone">
+                    {productsPagination.total} products found. Filters and actions stack cleanly on mobile for faster catalog work.
+                  </p>
+                </div>
+                <Button 
+                  onClick={() => setIsAddProductModalOpen(true)}
+                  className="h-11 rounded-full bg-charcoal px-6 text-warm-white hover:bg-charcoal/90"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add product
+                </Button>
               </div>
-              <Button 
-                onClick={() => setIsAddProductModalOpen(true)}
-                className="bg-soft-beige text-charcoal hover:bg-stone"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Add Product
-              </Button>
             </div>
 
             {/* Search and Filters */}
-            <div className="bg-warm-white rounded-2xl border border-border p-4">
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <div className="flex flex-col sm:flex-row gap-3 flex-1">
+            <div className="rounded-3xl border border-border bg-warm-white p-5">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex flex-1 flex-col gap-3 sm:flex-row">
                   {/* Search */}
-                  <div className="relative flex-1 max-w-md">
+                  <div className="relative flex-1 sm:max-w-md">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-stone" />
                     <input
                       type="text"
@@ -1119,7 +1280,7 @@ export default function AdminDashboard() {
             </div>
 
             {/* Products List */}
-            <div className="bg-warm-white rounded-2xl border border-border">
+            <div className="rounded-3xl border border-border bg-warm-white">
               {productsLoading ? (
                 <div className="p-8 text-center">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-soft-beige mx-auto mb-4"></div>
@@ -1202,7 +1363,7 @@ export default function AdminDashboard() {
                                   <p className="text-xs sm:text-sm text-charcoal font-medium truncate">{product.name}</p>
                                   <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-2">
                                     {product.is_featured && (
-                                      <span className="text-xs text-amber-600">⭐ Featured</span>
+                                      <span className="text-xs text-amber-600">Featured</span>
                                     )}
                                     <span className="text-xs text-stone hidden sm:inline">{product.category?.name || 'N/A'}</span>
                                   </div>
@@ -1321,24 +1482,27 @@ export default function AdminDashboard() {
         {/* Categories Tab */}
         {activeTab === "categories" && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-medium text-charcoal">Category Management</h3>
-                <p className="text-sm text-stone">
-                  {categoriesPagination.total} categories found
-                </p>
+            <div className="rounded-3xl border border-border bg-warm-white p-5 sm:p-6">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">Structure</p>
+                  <h3 className="mt-2 text-2xl font-semibold tracking-tight text-charcoal">Category management</h3>
+                  <p className="mt-2 text-sm text-stone">
+                    {categoriesPagination.total} categories found. Cards already collapse naturally on small screens.
+                  </p>
+                </div>
+                <Button 
+                  onClick={() => setIsCategoryModalOpen(true)}
+                  className="h-11 rounded-full bg-charcoal px-6 text-warm-white hover:bg-charcoal/90"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Create category
+                </Button>
               </div>
-              <Button 
-                onClick={() => setIsCategoryModalOpen(true)}
-                className="bg-soft-beige text-charcoal hover:bg-stone"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Create Category
-              </Button>
             </div>
 
             {/* Search Bar */}
-            <div className="bg-warm-white rounded-2xl border border-border p-4">
+            <div className="rounded-3xl border border-border bg-warm-white p-5">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-stone" />
                 <input
@@ -1352,7 +1516,7 @@ export default function AdminDashboard() {
             </div>
 
             {/* Categories List */}
-            <div className="bg-warm-white rounded-2xl border border-border">
+            <div className="rounded-3xl border border-border bg-warm-white">
               {categoriesLoading ? (
                 <div className="p-8 text-center">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-soft-beige mx-auto mb-4"></div>
@@ -1486,12 +1650,16 @@ export default function AdminDashboard() {
         )}
 
         {activeTab === "customers" && (
-          <div className="bg-warm-white rounded-2xl border border-border p-6">
-            <div className="text-center py-12">
-              <Users className="h-16 w-16 text-stone mx-auto mb-4" />
-              <h3 className="text-xl font-medium text-charcoal mb-2">Customer Management</h3>
-              <p className="text-stone mb-6">View and manage customer accounts and order history</p>
-              <Button variant="outline">Coming Soon</Button>
+          <div className="rounded-3xl border border-border bg-warm-white p-6 sm:p-8">
+            <div className="mx-auto max-w-2xl py-8 text-center sm:py-12">
+              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-cream text-stone">
+                <Users className="h-10 w-10" />
+              </div>
+              <h3 className="mt-6 text-2xl font-semibold tracking-tight text-charcoal">Customer workspace</h3>
+              <p className="mt-3 text-sm leading-7 text-stone">
+                This section is staged for a dedicated customer CRM view with order history, lifetime value, and lifecycle actions.
+              </p>
+              <Button variant="outline" className="mt-6 rounded-full border-soft-beige/50 px-6">Coming soon</Button>
             </div>
           </div>
         )}
@@ -1558,7 +1726,7 @@ export default function AdminDashboard() {
         onClose={() => setIsOrderModalOpen(false)}
         onOrderCreated={(order) => {
           console.log('Order created:', order)
-          // You can add order refresh logic here
+          fetchOrderCounts()
         }}
       />
 

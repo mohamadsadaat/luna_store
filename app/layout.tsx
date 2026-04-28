@@ -28,7 +28,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col font-sans">
         <CartProvider>
           <Header />
-          <main className="flex-1">{children}</main>
+          <main className="relative flex-1">{children}</main>
         </CartProvider>
       </body>
     </html>

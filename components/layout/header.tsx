@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { ShoppingCart, Search, Menu, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useState } from "react"
@@ -11,6 +12,8 @@ export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const { getItemCount } = useCart()
+  const pathname = usePathname()
+  const isAdminRoute = pathname.startsWith("/admin")
 
   const navigation = [
     { name: "Home", href: "/" },
@@ -18,15 +21,24 @@ export function Header() {
   ]
 
   return (
-    <header className="sticky top-0 z-50 bg-warm-white/95 backdrop-blur-sm border-b border-border">
+    <header className="sticky top-0 z-50 border-b border-border bg-warm-white/90 shadow-[0_10px_35px_rgba(61,61,61,0.04)] backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link href="/" className="flex items-center space-x-2">
-            <div className="w-8 h-8 bg-soft-beige rounded-full flex items-center justify-center">
-              <span className="text-charcoal font-bold text-sm">LL</span>
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-soft-beige">
+              <span className="text-sm font-bold text-charcoal">LS</span>
             </div>
-            <span className="text-xl font-light text-charcoal">Little Luxury</span>
+            <div className="flex items-center gap-2">
+              <span className="header-wordmark text-lg font-semibold tracking-[0.14em] text-charcoal sm:text-xl">
+                Luna Store
+              </span>
+              {isAdminRoute && (
+                <span className="hidden rounded-full border border-soft-beige/40 bg-cream px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.2em] text-stone sm:inline-flex">
+                  Admin
+                </span>
+              )}
+            </div>
           </Link>
 
           {/* Desktop Navigation */}
