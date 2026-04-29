@@ -108,6 +108,40 @@ interface OrderCountsSummary {
   total_orders_count: number
 }
 
+interface ProductSalesVariant {
+  id: number
+  sku: string
+  color_name: string
+  size_name: string
+  age_label: string
+  price: string
+  quantity_on_hand: number
+  quantity_reserved: number
+  available_quantity: number
+  total_sold: number
+}
+
+interface ProductSalesItem {
+  id: number
+  name: string
+  slug: string
+  base_price: string
+  brand: string | null
+  gender: string | null
+  status: string
+  total_sold: number
+  total_remaining: number
+  variants_count: number
+  variants: ProductSalesVariant[]
+}
+
+interface ProductSalesSummary {
+  total_products: number
+  total_variants: number
+  total_items_sold: number
+  total_items_remaining: number
+}
+
 const mockStats: DashboardStats = {
   totalRevenue: 45678,
   totalOrders: 234,
@@ -171,164 +205,12 @@ const fallbackOrderCounts: OrderCountsSummary = {
   total_orders_count: mockOrders.length,
 }
 
-const mockProducts: Product[] = [
-  {
-    id: 1,
-    name: "Organic Cotton Bodysuit",
-    slug: "organic-cotton-bodysuit",
-    description: "Soft organic cotton bodysuit for babies",
-    status: "active",
-    base_price: 32.99,
-    brand: "BabyComfort",
-    gender: "unisex",
-    is_featured: true,
-    category_id: 1,
-    category: {
-      id: 1,
-      name: "Baby",
-      slug: "baby"
-    },
-    variants: [
-      { 
-        id: 1,
-        product_id: 1,
-        sku: "OCB-001-WHT-003", 
-        color_name: "white", 
-        size_name: "0-3m", 
-        age_label: "0-3 months",
-        price: 32.99,
-        compare_price: null,
-        quantity_on_hand: 8,
-        quantity_reserved: 0,
-        available_quantity: 8,
-        is_active: true,
-        created_at: "2024-01-15T10:00:00Z",
-        updated_at: "2024-01-15T10:00:00Z"
-      },
-      { 
-        id: 2,
-        product_id: 1,
-        sku: "OCB-001-WHT-006", 
-        color_name: "white", 
-        size_name: "3-6m", 
-        age_label: "3-6 months",
-        price: 32.99,
-        compare_price: null,
-        quantity_on_hand: 7,
-        quantity_reserved: 0,
-        available_quantity: 7,
-        is_active: true,
-        created_at: "2024-01-15T10:00:00Z",
-        updated_at: "2024-01-15T10:00:00Z"
-      }
-    ],
-    images: [
-      {
-        id: 1,
-        image_url: "https://example.com/image1.jpg",
-        alt_text: "Organic Cotton Bodysuit",
-        sort_order: 1,
-        is_primary: true,
-        is_general: true,
-        variant_id: null
-      }
-    ],
-    created_at: "2024-01-15T10:00:00Z",
-    updated_at: "2024-01-15T10:00:00Z"
-  },
-  {
-    id: 2,
-    name: "Linen Summer Dress",
-    slug: "linen-summer-dress",
-    description: "Lightweight linen dress for summer",
-    status: "active",
-    base_price: 68.50,
-    brand: "SummerKids",
-    gender: "girl",
-    is_featured: false,
-    category_id: 2,
-    category: {
-      id: 2,
-      name: "Toddler",
-      slug: "toddler"
-    },
-    variants: [
-      { 
-        id: 4,
-        product_id: 2,
-        sku: "LSD-002-FLR-003", 
-        color_name: "floral", 
-        size_name: "3T", 
-        age_label: "3 years",
-        price: 68.50,
-        compare_price: null,
-        quantity_on_hand: 2,
-        quantity_reserved: 0,
-        available_quantity: 2,
-        is_active: true,
-        created_at: "2024-01-14T10:00:00Z",
-        updated_at: "2024-01-14T10:00:00Z"
-      },
-      { 
-        id: 5,
-        product_id: 2,
-        sku: "LSD-002-FLR-004", 
-        color_name: "floral", 
-        size_name: "4T", 
-        age_label: "4 years",
-        price: 68.50,
-        compare_price: null,
-        quantity_on_hand: 1,
-        quantity_reserved: 0,
-        available_quantity: 1,
-        is_active: true,
-                created_at: "2024-01-14T10:00:00Z",
-        updated_at: "2024-01-14T10:00:00Z"
-      }
-    ],
-    images: [],
-    created_at: "2024-01-14T10:00:00Z",
-    updated_at: "2024-01-14T10:00:00Z"
-  },
-  {
-    id: 3,
-    name: "Merino Wool Cardigan",
-    slug: "merino-wool-cardigan",
-    description: "Warm merino wool cardigan for cold weather",
-    status: "draft",
-    base_price: 85.00,
-    brand: "WoolWarm",
-    gender: "boy",
-    is_featured: false,
-    category_id: 3,
-    category: {
-      id: 3,
-      name: "Kids",
-      slug: "kids"
-    },
-    variants: [
-      { 
-        id: 6,
-        product_id: 3,
-        sku: "MWC-003-GRY-006", 
-        color_name: "gray", 
-        size_name: "6", 
-        age_label: "6 years",
-        price: 85.00,
-        compare_price: null,
-        quantity_on_hand: 0,
-        quantity_reserved: 0,
-        available_quantity: 0,
-        is_active: true,
-                created_at: "2024-01-13T10:00:00Z",
-        updated_at: "2024-01-13T10:00:00Z"
-      }
-    ],
-    images: [],
-    created_at: "2024-01-13T10:00:00Z",
-    updated_at: "2024-01-13T10:00:00Z"
-  }
-]
+const fallbackSalesSummary: ProductSalesSummary = {
+  total_products: 0,
+  total_variants: 0,
+  total_items_sold: 0,
+  total_items_remaining: 0,
+}
 
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("overview")
@@ -371,6 +253,10 @@ export default function AdminDashboard() {
   // Order modal state
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false)
   const [orderCounts, setOrderCounts] = useState<OrderCountsSummary>(fallbackOrderCounts)
+  const [salesProducts, setSalesProducts] = useState<ProductSalesItem[]>([])
+  const [salesSummary, setSalesSummary] = useState<ProductSalesSummary>(fallbackSalesSummary)
+  const [salesLoading, setSalesLoading] = useState(false)
+  const [salesError, setSalesError] = useState("")
 
   // Product details modal state
   const [isProductDetailsModalOpen, setIsProductDetailsModalOpen] = useState(false)
@@ -788,6 +674,45 @@ export default function AdminDashboard() {
     }
   }, [])
 
+  const fetchProductSales = useCallback(async () => {
+    setSalesLoading(true)
+    setSalesError("")
+
+    try {
+      const token = localStorage.getItem('auth_token')
+      const headers: Record<string, string> = {
+        'Accept': 'application/json',
+      }
+
+      if (token) {
+        headers.Authorization = `Bearer ${token}`
+      }
+
+      const response = await fetch(`${API_BASE_URL}/api/products/sales`, {
+        method: 'GET',
+        headers,
+      })
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+
+      const data = await response.json()
+      setSalesProducts(Array.isArray(data.data) ? data.data : [])
+      setSalesSummary({
+        total_products: Number(data.summary?.total_products ?? 0),
+        total_variants: Number(data.summary?.total_variants ?? 0),
+        total_items_sold: Number(data.summary?.total_items_sold ?? 0),
+        total_items_remaining: Number(data.summary?.total_items_remaining ?? 0),
+      })
+    } catch (error) {
+      console.error('Error fetching product sales:', error)
+      setSalesError("Failed to load sold products. Please try again.")
+    } finally {
+      setSalesLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
     if (activeTab === 'categories') {
       fetchCategories(categorySearch, 1)
@@ -815,6 +740,14 @@ export default function AdminDashboard() {
 
     return () => clearTimeout(timer)
   }, [fetchOrderCounts])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchProductSales()
+    }, 0)
+
+    return () => clearTimeout(timer)
+  }, [fetchProductSales])
 
   // Listen for category creation and update events
   useEffect(() => {
@@ -862,6 +795,11 @@ export default function AdminDashboard() {
     }
   }
 
+  const formatCurrency = (value: string | number | null | undefined) => {
+    const amount = Number(value ?? 0)
+    return `$${amount.toFixed(2)}`
+  }
+
   const filteredOrders = mockOrders.filter(order => {
     const matchesSearch = order.orderNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          order.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -876,7 +814,6 @@ export default function AdminDashboard() {
   const shippedOrders = mockOrders.filter((order) => order.status === "shipped").length
   const deliveredOrders = orderCounts.delivered_orders_count
   const cancelledOrders = orderCounts.cancelled_orders_count
-  const spotlightProducts = mockProducts.slice(0, 3)
 
   const dashboardTabs = [
     { id: "overview", name: "Overview", hint: "Pulse", icon: TrendingUp },
@@ -1018,7 +955,7 @@ export default function AdminDashboard() {
               })}
             </div>
 
-            <div className="grid gap-6 xl:grid-cols-[1.28fr_0.92fr]">
+            <div className="space-y-6">
               <div className="rounded-3xl border border-border bg-warm-white p-5 sm:p-6">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
@@ -1104,62 +1041,150 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="space-y-6">
-                <div className="rounded-3xl border border-border bg-warm-white p-5 sm:p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">Catalog</p>
-                      <h3 className="mt-2 text-2xl font-semibold tracking-tight text-charcoal">Spotlight products</h3>
-                    </div>
-                    <BarChart3 className="h-5 w-5 text-stone" />
+              <div className="rounded-3xl border border-border bg-warm-white p-5 sm:p-6">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">Sales</p>
+                    <h3 className="mt-2 text-2xl font-semibold tracking-tight text-charcoal">Sold products and variant details</h3>
+                    <p className="mt-2 max-w-2xl text-sm leading-7 text-stone">
+                      Live data from the sales endpoint showing sold units, remaining stock, and full variant-level breakdown.
+                    </p>
                   </div>
-                  <div className="mt-6 space-y-3">
-                    {spotlightProducts.map((product) => (
-                      <div key={product.id} className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-cream/50 px-4 py-3">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-charcoal">{product.name}</p>
-                          <p className="mt-1 text-xs text-stone">
-                            {product.category?.name} / {product.variants?.length || 0} variants
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-sm font-semibold text-charcoal">${product.base_price?.toFixed(2)}</p>
-                          <span className={`mt-1 inline-flex rounded-full px-2 py-1 text-[11px] font-medium ${getStatusColor(product.status)}`}>
-                            {product.status}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-soft-beige/15 text-charcoal">
+                    <BarChart3 className="h-5 w-5" />
                   </div>
                 </div>
 
-                <div className="rounded-3xl border border-border bg-warm-white p-5 sm:p-6">
-                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">Next actions</p>
-                  <div className="mt-4 grid gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("products")}
-                      className="flex items-center justify-between rounded-2xl border border-border bg-cream/50 px-4 py-3 text-left transition hover:border-soft-beige/60 hover:bg-soft-beige/10"
-                    >
-                      <div>
-                        <p className="text-sm font-semibold text-charcoal">Review inventory</p>
-                        <p className="text-xs text-stone">Check product details and stock quickly.</p>
-                      </div>
-                      <Package className="h-5 w-5 text-stone" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("categories")}
-                      className="flex items-center justify-between rounded-2xl border border-border bg-cream/50 px-4 py-3 text-left transition hover:border-soft-beige/60 hover:bg-soft-beige/10"
-                    >
-                      <div>
-                        <p className="text-sm font-semibold text-charcoal">Update categories</p>
-                        <p className="text-xs text-stone">Keep collection grouping clean across storefront pages.</p>
-                      </div>
-                      <TrendingUp className="h-5 w-5 text-stone" />
-                    </button>
+                {salesLoading ? (
+                  <div className="py-12 text-center">
+                    <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-soft-beige" />
+                    <p className="text-stone">Loading sold products...</p>
                   </div>
-                </div>
+                ) : salesError ? (
+                  <div className="mt-6 rounded-3xl border border-red-200 bg-red-50 p-6 text-center">
+                    <p className="text-sm text-red-600">{salesError}</p>
+                    <Button onClick={fetchProductSales} variant="outline" className="mt-4 rounded-full border-red-200">
+                      Try again
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                      <div className="rounded-2xl border border-border bg-cream/50 p-4">
+                        <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone">Sold Products</p>
+                        <p className="mt-2 text-2xl font-semibold text-charcoal">{salesSummary.total_products}</p>
+                      </div>
+                      <div className="rounded-2xl border border-border bg-cream/50 p-4">
+                        <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone">Variants</p>
+                        <p className="mt-2 text-2xl font-semibold text-charcoal">{salesSummary.total_variants}</p>
+                      </div>
+                      <div className="rounded-2xl border border-border bg-cream/50 p-4">
+                        <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone">Items Sold</p>
+                        <p className="mt-2 text-2xl font-semibold text-charcoal">{salesSummary.total_items_sold}</p>
+                      </div>
+                      <div className="rounded-2xl border border-border bg-cream/50 p-4">
+                        <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone">Remaining</p>
+                        <p className="mt-2 text-2xl font-semibold text-charcoal">{salesSummary.total_items_remaining}</p>
+                      </div>
+                    </div>
+
+                    {salesProducts.length === 0 ? (
+                      <div className="mt-6 rounded-3xl border border-border bg-cream/40 p-8 text-center">
+                        <Package className="mx-auto mb-4 h-12 w-12 text-stone" />
+                        <h4 className="text-lg font-semibold text-charcoal">No sold products yet</h4>
+                        <p className="mt-2 text-sm text-stone">Once sales start coming in, product and variant totals will appear here.</p>
+                      </div>
+                    ) : (
+                      <div className="mt-6 space-y-4">
+                        {salesProducts.map((product) => (
+                          <div key={product.id} className="rounded-3xl border border-border bg-cream/35 p-4 sm:p-5">
+                            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <h4 className="text-xl font-semibold tracking-tight text-charcoal">{product.name}</h4>
+                                  <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-medium ${getStatusColor(product.status)}`}>
+                                    {product.status}
+                                  </span>
+                                </div>
+                                <p className="mt-1 text-xs text-stone">Slug: {product.slug}</p>
+                                <div className="mt-3 flex flex-wrap gap-2 text-xs text-stone">
+                                  <span className="rounded-full bg-white px-3 py-1">Brand: {product.brand || "N/A"}</span>
+                                  <span className="rounded-full bg-white px-3 py-1">Gender: {product.gender || "N/A"}</span>
+                                  <span className="rounded-full bg-white px-3 py-1">Base Price: {formatCurrency(product.base_price)}</span>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                <div className="rounded-2xl bg-white px-4 py-3">
+                                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Sold</p>
+                                  <p className="mt-1 text-xl font-semibold text-charcoal">{product.total_sold}</p>
+                                </div>
+                                <div className="rounded-2xl bg-white px-4 py-3">
+                                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Remaining</p>
+                                  <p className="mt-1 text-xl font-semibold text-charcoal">{product.total_remaining}</p>
+                                </div>
+                                <div className="rounded-2xl bg-white px-4 py-3">
+                                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Variants</p>
+                                  <p className="mt-1 text-xl font-semibold text-charcoal">{product.variants_count}</p>
+                                </div>
+                                <div className="rounded-2xl bg-white px-4 py-3">
+                                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Product ID</p>
+                                  <p className="mt-1 text-xl font-semibold text-charcoal">{product.id}</p>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="mt-5">
+                              <div className="flex items-center justify-between">
+                                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">Variants</p>
+                                <span className="text-xs text-stone">{product.variants.length} items</span>
+                              </div>
+
+                              <div className="mt-3 space-y-3">
+                                {product.variants.map((variant) => (
+                                  <div key={variant.id} className="rounded-2xl border border-border bg-white p-4">
+                                    <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+                                      <div>
+                                        <h5 className="text-sm font-semibold text-charcoal">
+                                          {variant.color_name} / {variant.size_name}
+                                        </h5>
+                                        <p className="mt-1 text-xs text-stone">Age: {variant.age_label}</p>
+                                        <p className="mt-1 text-xs text-stone">SKU: {variant.sku}</p>
+                                      </div>
+
+                                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+                                        <div className="rounded-2xl bg-cream/40 px-3 py-2">
+                                          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Price</p>
+                                          <p className="mt-1 text-sm font-semibold text-charcoal">{formatCurrency(variant.price)}</p>
+                                        </div>
+                                        <div className="rounded-2xl bg-cream/40 px-3 py-2">
+                                          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">On Hand</p>
+                                          <p className="mt-1 text-sm font-semibold text-charcoal">{variant.quantity_on_hand}</p>
+                                        </div>
+                                        <div className="rounded-2xl bg-cream/40 px-3 py-2">
+                                          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Reserved</p>
+                                          <p className="mt-1 text-sm font-semibold text-charcoal">{variant.quantity_reserved}</p>
+                                        </div>
+                                        <div className="rounded-2xl bg-cream/40 px-3 py-2">
+                                          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Available</p>
+                                          <p className="mt-1 text-sm font-semibold text-charcoal">{variant.available_quantity}</p>
+                                        </div>
+                                        <div className="rounded-2xl bg-cream/40 px-3 py-2">
+                                          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Sold</p>
+                                          <p className="mt-1 text-sm font-semibold text-charcoal">{variant.total_sold}</p>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -1727,6 +1752,7 @@ export default function AdminDashboard() {
         onOrderCreated={(order) => {
           console.log('Order created:', order)
           fetchOrderCounts()
+          fetchProductSales()
         }}
       />
 
