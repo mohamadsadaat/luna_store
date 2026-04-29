@@ -1249,13 +1249,21 @@ export default function AdminDashboard() {
                     {productsPagination.total} products found. Filters and actions stack cleanly on mobile for faster catalog work.
                   </p>
                 </div>
-                <Button 
-                  onClick={() => setIsAddProductModalOpen(true)}
-                  className="h-11 rounded-full bg-charcoal px-6 text-warm-white hover:bg-charcoal/90"
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add product
-                </Button>
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <Link href="/admin/inventory" className="sm:inline-flex">
+                    <Button variant="outline" className="h-11 rounded-full border-soft-beige/50 px-6">
+                      <Package className="h-4 w-4" />
+                      Open inventory
+                    </Button>
+                  </Link>
+                  <Button 
+                    onClick={() => setIsAddProductModalOpen(true)}
+                    className="h-11 rounded-full bg-charcoal px-6 text-warm-white hover:bg-charcoal/90"
+                  >
+                    <Plus className="mr-2 h-4 w-4" />
+                    Add product
+                  </Button>
+                </div>
               </div>
             </div>
 
