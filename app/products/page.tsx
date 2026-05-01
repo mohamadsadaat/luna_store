@@ -217,9 +217,9 @@ export default function ProductsPage() {
   }
 
   const formatPrice = (price: number | string | null) => {
-    if (!price) return "Price not available"
+    if (!price) return "السعر غير متاح"
     const numPrice = typeof price === 'string' ? parseFloat(price) : price
-    if (isNaN(numPrice)) return "Price not available"
+    if (isNaN(numPrice)) return "السعر غير متاح"
     return `$${numPrice.toFixed(2)}`
   }
 
@@ -246,7 +246,7 @@ export default function ProductsPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-soft-beige mx-auto mb-4"></div>
-            <p className="text-stone">Loading products...</p>
+            <p className="text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>جاري تحميل المنتجات...</p>
           </div>
         </div>
       </div>
@@ -259,9 +259,9 @@ export default function ProductsPage() {
       <div className="bg-cream border-b border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="text-center space-y-4">
-            <h1 className="text-3xl md:text-4xl font-light text-charcoal">All Products</h1>
-            <p className="text-stone max-w-2xl mx-auto">
-              Discover our complete collection of premium children's clothing
+            <h1 className="text-3xl md:text-4xl font-light text-charcoal" style={{ fontFamily: 'var(--font-cairo)' }}>كل المنتجات</h1>
+            <p className="text-stone max-w-2xl mx-auto" style={{ fontFamily: 'var(--font-cairo)' }}>
+              اكتشف مجموعتنا الكاملة من ملابس الأطفال الفاخرة
             </p>
           </div>
         </div>
@@ -277,7 +277,7 @@ export default function ProductsPage() {
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-stone" />
                 <input
                   type="text"
-                  placeholder="Search products..."
+                  placeholder="البحث عن المنتجات..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full pl-10 pr-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
@@ -292,7 +292,7 @@ export default function ProductsPage() {
                 onChange={(e) => setCategoryOverride(e.target.value)}
                 className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
               >
-                <option value="">All Categories</option>
+                <option value="">كل الفئات</option>
                 {categories.map(category => (
                   <option key={category.id} value={category.id}>
                     {category.name}
@@ -305,10 +305,10 @@ export default function ProductsPage() {
                 onChange={(e) => setGenderOverride(e.target.value)}
                 className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
               >
-                <option value="">All Genders</option>
-                <option value="boy">Boy</option>
-                <option value="girl">Girl</option>
-                <option value="unisex">Unisex</option>
+                <option value="">كل الجنس</option>
+                <option value="boy">أولاد</option>
+                <option value="girl">بنات</option>
+                <option value="unisex">للجنسين</option>
               </select>
 
               <select
@@ -316,10 +316,10 @@ export default function ProductsPage() {
                 onChange={(e) => setSortBy(e.target.value)}
                 className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
               >
-                <option value="name">Sort by Name</option>
-                <option value="price_low">Price: Low to High</option>
-                <option value="price_high">Price: High to Low</option>
-                <option value="newest">Newest First</option>
+                <option value="name">ترتيب حسب الاسم</option>
+                <option value="price_low">السعر: من الأقل إلى الأعلى</option>
+                <option value="price_high">السعر: من الأعلى إلى الأقل</option>
+                <option value="newest">الأحدث أولاً</option>
               </select>
 
               {/* View Mode Toggle */}
@@ -351,7 +351,7 @@ export default function ProductsPage() {
         {/* Products Count */}
         <div className="flex justify-between items-center mb-6">
           <p className="text-stone">
-            {pagination.total} products found
+            {pagination.total} منتج تم العثور عليه
           </p>
         </div>
 
@@ -362,8 +362,8 @@ export default function ProductsPage() {
               <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Search className="h-8 w-8 text-gray-400" />
               </div>
-              <h3 className="text-xl font-medium text-charcoal mb-2">No products found</h3>
-              <p>Try adjusting your search or filters</p>
+              <h3 className="text-xl font-medium text-charcoal mb-2" style={{ fontFamily: 'var(--font-cairo)' }}>لم يتم العثور على منتجات</h3>
+              <p style={{ fontFamily: 'var(--font-cairo)' }}>حاول تعديل البحث أو الفلاتر</p>
             </div>
           </div>
         ) : (
@@ -390,14 +390,14 @@ export default function ProductsPage() {
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center">
-                              <span className="text-stone text-lg">No Image</span>
+                              <span className="text-stone text-lg" style={{ fontFamily: 'var(--font-cairo)' }}>لا توجد صورة</span>
                             </div>
                           )}
                           
                           {/* Featured Badge */}
                           {product.is_featured && (
                             <div className="absolute top-4 left-4 bg-soft-beige text-charcoal px-3 py-1 rounded-full text-xs font-medium">
-                              Featured
+                              مميز
                             </div>
                           )}
                           
@@ -417,8 +417,8 @@ export default function ProductsPage() {
                         {/* Product Info */}
                         <div className="p-4">
                           <div className="mb-2">
-                            <span className="text-xs text-stone uppercase tracking-wide">
-                              {product.category?.name || 'Uncategorized'}
+                            <span className="text-xs text-stone uppercase tracking-wide" style={{ fontFamily: 'var(--font-cairo)' }}>
+                              {product.category?.name || 'غير مصنف'}
                             </span>
                           </div>
                           
@@ -442,8 +442,8 @@ export default function ProductsPage() {
                               {formatPrice(lowestPrice)}
                             </span>
                             {product.variants && product.variants.length > 0 && (
-                              <span className="text-xs text-stone">
-                                {product.variants.length} variants
+                              <span className="text-xs text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>
+                                {product.variants.length} متغيرات
                               </span>
                             )}
                           </div>
@@ -477,7 +477,7 @@ export default function ProductsPage() {
                                 />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center">
-                                  <span className="text-stone text-sm">No Image</span>
+                                  <span className="text-stone text-sm" style={{ fontFamily: 'var(--font-cairo)' }}>لا توجد صورة</span>
                                 </div>
                               )}
                             </div>
@@ -487,7 +487,7 @@ export default function ProductsPage() {
                           <div className="flex-1 space-y-3">
                             <div>
                               <span className="text-xs text-stone uppercase tracking-wide">
-                                {product.category?.name || 'Uncategorized'}
+                                {product.category?.name || 'غير مصنف'}
                               </span>
                               <h3 className="font-medium text-charcoal text-lg group-hover:text-soft-beige transition-colors">
                                 {product.name}
@@ -511,12 +511,12 @@ export default function ProductsPage() {
                               
                               {product.variants && product.variants.length > 0 && (
                                 <span className="text-xs text-stone">
-                                  {product.variants.length} variants
+                                  {product.variants.length} متغيرات
                                 </span>
                               )}
                               
                               <span className="text-xs text-stone capitalize">
-                                {product.gender}
+                                {product.gender === 'boy' ? 'أولاد' : product.gender === 'girl' ? 'بنات' : 'للجنسين'}
                               </span>
                             </div>
                             
@@ -551,7 +551,7 @@ export default function ProductsPage() {
                   onClick={() => handlePageChange(pagination.current_page - 1)}
                   disabled={pagination.current_page === 1}
                 >
-                  Previous
+                  السابق
                 </Button>
                 
                 {[...Array(pagination.last_page)].map((_, i) => {
@@ -573,7 +573,7 @@ export default function ProductsPage() {
                   onClick={() => handlePageChange(pagination.current_page + 1)}
                   disabled={pagination.current_page === pagination.last_page}
                 >
-                  Next
+                  التالي
                 </Button>
               </div>
             )}

@@ -44,12 +44,11 @@ export default function CheckoutPage() {
   }))
 
   const subtotal = getTotal()
-  const shipping = subtotal > 75 ? 0 : 10
-  const total = subtotal + shipping
+  const total = subtotal
 
   const steps = [
-    { id: 1, name: "Shipping", icon: Truck },
-    { id: 2, name: "Review", icon: Shield }
+    { id: 1, name: "الشحن", icon: Truck },
+    { id: 2, name: "المراجعة", icon: Shield }
   ]
 
   const handleShippingSubmit = (e: React.FormEvent) => {
@@ -70,7 +69,7 @@ export default function CheckoutPage() {
         customer_address: shippingInfo.address,
         city: shippingInfo.city,
         notes: shippingInfo.notes,
-        shipping_fee: shipping,
+        shipping_fee: 0,
         items: checkoutItems.map(item => ({
           variant_id: Number(item.id),
           quantity: item.quantity
@@ -105,7 +104,7 @@ export default function CheckoutPage() {
       setIsPlacingOrder(false)
     }
 
-    alert("Order placed successfully!")
+    alert("تم تقديم الطلب بنجاح!")
   }
 
   return (
@@ -155,11 +154,11 @@ export default function CheckoutPage() {
                   <div className="w-16 h-16 bg-cream rounded-full flex items-center justify-center mx-auto mb-4">
                     <ShoppingBag className="h-8 w-8 text-stone" />
                   </div>
-                  <h2 className="text-2xl font-light text-charcoal mb-2">Your cart is empty</h2>
-                  <p className="text-stone mb-6">Add items to your cart before checking out.</p>
+                  <h2 className="text-2xl font-light text-charcoal mb-2" style={{ fontFamily: 'var(--font-cairo)' }}>سلتك فارغة</h2>
+                  <p className="text-stone mb-6" style={{ fontFamily: 'var(--font-cairo)' }}>أضف منتجات إلى سلتك قبل إتمام عملية الدفع.</p>
                   <Link href="/">
                     <Button size="lg" className="bg-soft-beige text-charcoal hover:bg-stone">
-                      Start Shopping
+                      ابدأ التسوق
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </Button>
                   </Link>
@@ -170,12 +169,12 @@ export default function CheckoutPage() {
             {/* Step 1: Shipping Information */}
             {currentStep === 1 && cartItems.length > 0 && (
               <div className="bg-warm-white rounded-2xl border border-border p-6">
-                <h2 className="text-2xl font-light text-charcoal mb-6">Shipping Information</h2>
+                <h2 className="text-2xl font-light text-charcoal mb-6" style={{ fontFamily: 'var(--font-cairo)' }}>معلومات الشحن</h2>
                 
                 <form onSubmit={handleShippingSubmit} className="space-y-6">
                   <div>
-                    <label className="block text-sm font-medium text-charcoal mb-2">
-                      Full Name
+                    <label className="block text-sm font-medium text-charcoal mb-2" style={{ fontFamily: 'var(--font-cairo)' }}>
+                      الاسم الكامل
                     </label>
                     <input
                       type="text"
@@ -183,13 +182,13 @@ export default function CheckoutPage() {
                       value={shippingInfo.fullName}
                       onChange={(e) => setShippingInfo(prev => ({ ...prev, fullName: e.target.value }))}
                       className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
-                      placeholder="Enter your full name"
+                      placeholder="أدخل اسمك الكامل"
                     />
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-charcoal mb-2">
-                      Phone Number
+                    <label className="block text-sm font-medium text-charcoal mb-2" style={{ fontFamily: 'var(--font-cairo)' }}>
+                      رقم الهاتف
                     </label>
                     <input
                       type="tel"
@@ -197,13 +196,13 @@ export default function CheckoutPage() {
                       value={shippingInfo.phone}
                       onChange={(e) => setShippingInfo(prev => ({ ...prev, phone: e.target.value }))}
                       className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
-                      placeholder="Enter your phone number"
+                      placeholder="أدخل رقم هاتفك"
                     />
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-charcoal mb-2">
-                      Address
+                    <label className="block text-sm font-medium text-charcoal mb-2" style={{ fontFamily: 'var(--font-cairo)' }}>
+                      العنوان
                     </label>
                     <input
                       type="text"
@@ -211,13 +210,13 @@ export default function CheckoutPage() {
                       value={shippingInfo.address}
                       onChange={(e) => setShippingInfo(prev => ({ ...prev, address: e.target.value }))}
                       className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
-                      placeholder="Enter your complete address"
+                      placeholder="أدخل عنوانك الكامل"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-charcoal mb-2">
-                      City
+                    <label className="block text-sm font-medium text-charcoal mb-2" style={{ fontFamily: 'var(--font-cairo)' }}>
+                      المدينة
                     </label>
                     <input
                       type="text"
@@ -225,20 +224,20 @@ export default function CheckoutPage() {
                       value={shippingInfo.city}
                       onChange={(e) => setShippingInfo(prev => ({ ...prev, city: e.target.value }))}
                       className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
-                      placeholder="Enter your city"
+                      placeholder="أدخل مدينتك"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-charcoal mb-2">
-                      Notes
+                    <label className="block text-sm font-medium text-charcoal mb-2" style={{ fontFamily: 'var(--font-cairo)' }}>
+                      ملاحظات
                     </label>
                     <input
                       type="text"
                       value={shippingInfo.notes}
                       onChange={(e) => setShippingInfo(prev => ({ ...prev, notes: e.target.value }))}
                       className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
-                      placeholder="Optional notes"
+                      placeholder="ملاحظات اختيارية"
                     />
                   </div>
                   
@@ -246,12 +245,12 @@ export default function CheckoutPage() {
                     <Link href="/cart">
                       <Button variant="outline" size="lg">
                         <ArrowLeft className="mr-2 h-4 w-4" />
-                        Back to Cart
+                        العودة إلى السلة
                       </Button>
                     </Link>
                     
                     <Button type="submit" size="lg" className="bg-soft-beige text-charcoal hover:bg-stone">
-                      Review Order
+                      مراجعة الطلب
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </Button>
                   </div>
@@ -262,18 +261,18 @@ export default function CheckoutPage() {
             {/* Step 2: Order Review */}
             {currentStep === 2 && cartItems.length > 0 && (
               <div className="bg-warm-white rounded-2xl border border-border p-6">
-                <h2 className="text-2xl font-light text-charcoal mb-6">Order Review</h2>
+                <h2 className="text-2xl font-light text-charcoal mb-6" style={{ fontFamily: 'var(--font-cairo)' }}>مراجعة الطلب</h2>
                 
                 <div className="space-y-6">
                   {/* Shipping Information */}
                   <div>
-                    <h3 className="font-medium text-charcoal mb-3">Shipping Information</h3>
+                    <h3 className="font-medium text-charcoal mb-3" style={{ fontFamily: 'var(--font-cairo)' }}>معلومات الشحن</h3>
                     <div className="bg-cream p-4 rounded-lg">
-                      <p className="text-stone">
-                        <strong>Name:</strong> {shippingInfo.fullName}<br />
-                        <strong>Phone:</strong> {shippingInfo.phone}<br />
-                        <strong>Address:</strong> {shippingInfo.address}<br />
-                        <strong>City:</strong> {shippingInfo.city}
+                      <p className="text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>
+                        <strong>الاسم:</strong> {shippingInfo.fullName}<br />
+                        <strong>الهاتف:</strong> {shippingInfo.phone}<br />
+                        <strong>العنوان:</strong> {shippingInfo.address}<br />
+                        <strong>المدينة:</strong> {shippingInfo.city}
                       </p>
                     </div>
                   </div>
@@ -286,21 +285,21 @@ export default function CheckoutPage() {
 
                   {orderNumber && (
                     <div className="bg-cream p-4 rounded-lg text-sm text-stone">
-                      <strong>Order Number:</strong> {orderNumber}
+                      <strong>رقم الطلب:</strong> {orderNumber}
                     </div>
                   )}
                   
                                     
                   {/* Order Items */}
                   <div>
-                    <h3 className="font-medium text-charcoal mb-3">Order Items</h3>
+                    <h3 className="font-medium text-charcoal mb-3" style={{ fontFamily: 'var(--font-cairo)' }}>عناصر الطلب</h3>
                     <div className="space-y-3">
                       {checkoutItems.map(item => (
                         <div key={item.id} className="flex justify-between items-center py-2 border-b border-border">
                           <div>
-                            <p className="font-medium text-charcoal">{item.name}</p>
-                            <p className="text-sm text-stone">
-                              {item.variant.color} • Size {item.variant.size} • Qty {item.quantity}
+                            <p className="font-medium text-charcoal" style={{ fontFamily: 'var(--font-cairo)' }}>{item.name}</p>
+                            <p className="text-sm text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>
+                              {item.variant.color} • مقاس {item.variant.size} • الكمية {item.quantity}
                             </p>
                           </div>
                           <span className="font-medium text-charcoal">
@@ -318,7 +317,7 @@ export default function CheckoutPage() {
                       onClick={() => setCurrentStep(1)}
                     >
                       <ArrowLeft className="mr-2 h-4 w-4" />
-                      Back to Shipping
+                      العودة إلى الشحن
                     </Button>
                     
                     <Button 
@@ -327,7 +326,7 @@ export default function CheckoutPage() {
                       disabled={isPlacingOrder}
                       className="bg-soft-beige text-charcoal hover:bg-stone"
                     >
-                      Place Order
+                      تقديم الطلب
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </Button>
                   </div>
@@ -339,7 +338,7 @@ export default function CheckoutPage() {
           {/* Order Summary */}
           <div className="lg:col-span-1">
             <div className="bg-cream rounded-2xl p-6 sticky top-6">
-              <h2 className="text-xl font-medium text-charcoal mb-6">Order Summary</h2>
+              <h2 className="text-xl font-medium text-charcoal mb-6" style={{ fontFamily: 'var(--font-cairo)' }}>ملخص الطلب</h2>
               
               {/* Items */}
               <div className="space-y-3 mb-6">
@@ -356,41 +355,26 @@ export default function CheckoutPage() {
               {/* Totals */}
               <div className="space-y-3 border-t border-border pt-3">
                 <div className="flex justify-between text-sm">
-                  <span className="text-stone">Subtotal</span>
+                  <span className="text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>المجموع الفرعي</span>
                   <span className="text-charcoal">${subtotal}</span>
                 </div>
                 
                 <div className="flex justify-between text-sm">
-                  <span className="text-stone">Shipping</span>
+                  <span className="text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>الشحن</span>
                   <span className="text-charcoal">
-                    {shipping === 0 ? 'Free' : `$${shipping}`}
+                    مجاني
                   </span>
                 </div>
                 
                 <div className="border-t border-border pt-3">
                   <div className="flex justify-between">
-                    <span className="font-medium text-charcoal">Total</span>
+                    <span className="font-medium text-charcoal" style={{ fontFamily: 'var(--font-cairo)' }}>الإجمالي</span>
                     <span className="text-xl font-medium text-charcoal">${total}</span>
                   </div>
                 </div>
               </div>
               
-              {/* Benefits */}
-              <div className="mt-6 space-y-3">
-                <div className="flex items-center space-x-2 text-sm text-stone">
-                  <Truck className="h-4 w-4 text-soft-beige" />
-                  <span>Free shipping on orders over $75</span>
-                </div>
-                <div className="flex items-center space-x-2 text-sm text-stone">
-                  <Shield className="h-4 w-4 text-soft-beige" />
-                  <span>30-day return policy</span>
-                </div>
-                <div className="flex items-center space-x-2 text-sm text-stone">
-                  <span className="h-4 w-4 text-soft-beige">✓</span>
-                  <span>Quality guaranteed</span>
-                </div>
               </div>
-            </div>
           </div>
         </div>
       </div>

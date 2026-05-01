@@ -210,8 +210,15 @@ export default function ProductDetailPage() {
   const handleAddToCart = () => {
     if (!selectedVariant || !product) return
 
+    alert(`جاري إضافة ${product.name} إلى السلة...`)
+    console.log('🛒=== ADD TO CART DEBUG ===')
+    console.log('🛒 Product:', product.name, 'ID:', product.id)
+    console.log('🛒 Selected Variant:', selectedVariant)
+    console.log('🛒 Product images:', product.images)
+    console.log('🛒 Variant image:', selectedVariant.image)
+
     if (selectedVariant.available_quantity <= 0) {
-      alert('This variant is out of stock.')
+      alert('هذا المتغير غير متوفر في المخزون.')
       return
     }
 
@@ -226,7 +233,35 @@ export default function ProductDetailPage() {
       },
       price: parseFloat(selectedVariant.price),
       quantity: quantity,
-      image: normalizeImageUrl(selectedVariant.image?.url || product.images?.[0]?.image_url) || ''
+      image: (() => {
+        // Use real product images instead of placeholder
+        let imageUrl = ''
+        
+        // Try variant image first (from the debug logs we know it exists)
+        if (selectedVariant.image) {
+          imageUrl = selectedVariant.image
+          console.log('🛒 Using variant image for cart:', imageUrl)
+        }
+        // Try product primary image
+        else if ((product as any).primary_image_url) {
+          imageUrl = (product as any).primary_image_url
+          console.log('🛒 Using primary image for cart:', imageUrl)
+        }
+        // Fallback to placeholder if no real images found
+        else {
+          imageUrl = `data:image/svg+xml;base64,${btoa(`
+            <svg width="300" height="400" xmlns="http://www.w3.org/2000/svg">
+              <rect width="300" height="400" fill="#f7f7f7"/>
+              <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" fill="#999" font-size="18" font-family="Arial">
+                ${product.name.substring(0, 10)}
+              </text>
+            </svg>
+          `.trim())}`
+          console.log('🛒 Using placeholder for cart:', imageUrl.substring(0, 50) + '...')
+        }
+        
+        return imageUrl
+      })()
     })
 
     // Show success message
@@ -322,7 +357,7 @@ export default function ProductDetailPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-soft-beige mx-auto mb-4"></div>
-            <p className="text-stone">Loading product details...</p>
+            <p className="text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>جاري تحميل تفاصيل المنتج...</p>
           </div>
         </div>
       </div>
@@ -334,10 +369,10 @@ export default function ProductDetailPage() {
       <div className="min-h-screen bg-warm-white py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
-            <h1 className="text-2xl font-light text-charcoal mb-4">Product Not Found</h1>
-            <p className="text-stone mb-8">{error || 'The product you are looking for does not exist.'}</p>
+            <h1 className="text-2xl font-light text-charcoal mb-4" style={{ fontFamily: 'var(--font-cairo)' }}>المنتج غير موجود</h1>
+            <p className="text-stone mb-8" style={{ fontFamily: 'var(--font-cairo)' }}>{error || 'المنتج الذي تبحث عنه غير موجود.'}</p>
             <Button onClick={() => window.history.back()} className="bg-soft-beige text-charcoal hover:bg-soft-beige/90">
-              Go Back
+              العودة
             </Button>
           </div>
         </div>
@@ -351,12 +386,12 @@ export default function ProductDetailPage() {
       <div className="border-b border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <nav className="flex items-center space-x-2 text-sm text-stone">
-            <button onClick={() => window.location.href = '/'} className="hover:text-soft-beige transition-colors">
-              Home
+            <button onClick={() => window.location.href = '/'} className="hover:text-soft-beige transition-colors" style={{ fontFamily: 'var(--font-cairo)' }}>
+              الرئيسية
             </button>
             <span className="text-stone">/</span>
-            <button onClick={() => window.location.href = '/products'} className="hover:text-soft-beige transition-colors">
-              Products
+            <button onClick={() => window.location.href = '/products'} className="hover:text-soft-beige transition-colors" style={{ fontFamily: 'var(--font-cairo)' }}>
+              المنتجات
             </button>
             <span className="text-stone">/</span>
             <span className="text-charcoal">{product.name}</span>
@@ -406,12 +441,12 @@ export default function ProductDetailPage() {
             {/* Product Header */}
             <div>
               <div className="mb-2">
-                <span className="text-xs text-stone uppercase tracking-wide">
-                  {product.category?.name || 'Uncategorized'}
+                <span className="text-xs text-stone uppercase tracking-wide" style={{ fontFamily: 'var(--font-cairo)' }}>
+                  {product.category?.name || 'غير مصنف'}
                 </span>
               </div>
               
-              <h1 className="text-3xl font-light text-charcoal mb-2">
+              <h1 className="text-3xl font-light text-charcoal mb-2" style={{ fontFamily: 'var(--font-cairo)' }}>
                 {product.name}
               </h1>
               
@@ -427,8 +462,8 @@ export default function ProductDetailPage() {
                   <span className="text-sm text-stone ml-1">4.8</span>
                 </div>
                 
-                <span className="text-sm text-stone">
-                  {product.gender}
+                <span className="text-sm text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>
+                  {product.gender === 'boy' ? 'أولاد' : product.gender === 'girl' ? 'بنات' : 'للجنسين'}
                 </span>
               </div>
               
@@ -447,7 +482,7 @@ export default function ProductDetailPage() {
             {/* Variant Selection */}
             {product.variants && product.variants.length > 0 && (
               <div className="space-y-4">
-                <h3 className="text-lg font-medium text-charcoal">Select Variant</h3>
+                <h3 className="text-lg font-medium text-charcoal" style={{ fontFamily: 'var(--font-cairo)' }}>اختر المتغير</h3>
                 
                 {/* Variant Thumbnail Cards */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
@@ -482,23 +517,23 @@ export default function ProductDetailPage() {
                         <div className="text-sm font-medium text-charcoal truncate">
                           {variant.color_name}
                         </div>
-                        <div className="text-xs text-stone">
-                          Size: {variant.size_name}
+                        <div className="text-xs text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>
+                          المقاس: {variant.size_name}
                         </div>
-                        <div className="text-xs text-stone">
-                          Age: {variant.age_label}
+                        <div className="text-xs text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>
+                          العمر: {variant.age_label}
                         </div>
                         <div className="text-xs font-medium text-charcoal">
                           ${variant.price}
                         </div>
                         <div className="text-xs">
                           {variant.available_quantity > 0 ? (
-                            <span className="text-green-600">
-                              ✓ {variant.available_quantity} in stock
+                            <span className="text-green-600" style={{ fontFamily: 'var(--font-cairo)' }}>
+                              ✓ {variant.available_quantity} متوفر في المخزون
                             </span>
                           ) : (
-                            <span className="text-red-600">
-                              ✗ Out of stock
+                            <span className="text-red-600" style={{ fontFamily: 'var(--font-cairo)' }}>
+                              ✗ غير متوفر في المخزون
                             </span>
                           )}
                         </div>
@@ -515,18 +550,18 @@ export default function ProductDetailPage() {
                         <h4 className="font-medium text-charcoal">
                           {selectedVariant.color_name} - {selectedVariant.size_name}
                         </h4>
-                        <p className="text-sm text-stone">
-                          Age: {selectedVariant.age_label} | Price: ${selectedVariant.price}
+                        <p className="text-sm text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>
+                          العمر: {selectedVariant.age_label} | السعر: ${selectedVariant.price}
                         </p>
                       </div>
                       <div className="text-sm">
                         {selectedVariant.available_quantity > 0 ? (
-                          <span className="text-green-600 font-medium">
-                            ✓ {selectedVariant.available_quantity} available
+                          <span className="text-green-600 font-medium" style={{ fontFamily: 'var(--font-cairo)' }}>
+                            ✓ {selectedVariant.available_quantity} متوفر
                           </span>
                         ) : (
-                          <span className="text-red-600 font-medium">
-                            ✗ Out of stock
+                          <span className="text-red-600 font-medium" style={{ fontFamily: 'var(--font-cairo)' }}>
+                            ✗ غير متوفر في المخزون
                           </span>
                         )}
                       </div>
@@ -539,7 +574,7 @@ export default function ProductDetailPage() {
             {/* Quantity and Add to Cart */}
             <div className="space-y-4">
               <div className="flex items-center space-x-4">
-                <label className="text-sm font-medium text-stone">Quantity:</label>
+                <label className="text-sm font-medium text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>الكمية:</label>
                 <div className="flex items-center border border-border rounded-lg">
                   <button
                     onClick={() => handleQuantityChange(-1)}
@@ -565,14 +600,14 @@ export default function ProductDetailPage() {
                   disabled={!selectedVariant || (selectedVariant?.available_quantity || 0) <= 0}
                   className="flex-1"
                 >
-                  Add to Cart
+                  أضف إلى السلة
                 </Button>
               </div>
             </div>
 
             {/* Product Features */}
             <div className="space-y-4">
-              <h3 className="text-lg font-medium text-charcoal">Description</h3>
+              <h3 className="text-lg font-medium text-charcoal" style={{ fontFamily: 'var(--font-cairo)' }}>الوصف</h3>
               <p className="text-stone leading-relaxed">
                 {product.description}
               </p>
@@ -583,24 +618,24 @@ export default function ProductDetailPage() {
               <div className="space-y-2">
                 <div className="flex items-center space-x-2">
                   <Truck className="h-4 w-4 text-soft-beige" />
-                  <span className="text-sm text-stone">Free Shipping</span>
+                  <span className="text-sm text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>شحن مجاني</span>
                 </div>
                 <div className="flex items-center space-x-2">
                   <Shield className="h-4 w-4 text-soft-beige" />
-                  <span className="text-sm text-stone">Secure Payment</span>
+                  <span className="text-sm text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>دفع آمن</span>
                 </div>
               </div>
               <div className="space-y-2">
                 <div className="flex items-center space-x-2">
                   <Share2 className="h-4 w-4 text-soft-beige" />
-                  <button className="text-sm text-stone hover:text-soft-beige">
-                    Share Product
+                  <button className="text-sm text-stone hover:text-soft-beige" style={{ fontFamily: 'var(--font-cairo)' }}>
+                    شارك المنتج
                   </button>
                 </div>
                 <div className="flex items-center space-x-2">
                   <Heart className="h-4 w-4 text-soft-beige" />
-                  <button className="text-sm text-stone hover:text-soft-beige">
-                    Add to Wishlist
+                  <button className="text-sm text-stone hover:text-soft-beige" style={{ fontFamily: 'var(--font-cairo)' }}>
+                    أضف إلى قائمة الرغبات
                   </button>
                 </div>
               </div>
@@ -617,8 +652,8 @@ export default function ProductDetailPage() {
               {/* Modal Header */}
               <div className="flex justify-between items-start mb-6">
                 <div>
-                  <h2 className="text-2xl font-bold text-charcoal mb-2">
-                    {product.name} - Variant Details
+                  <h2 className="text-2xl font-bold text-charcoal mb-2" style={{ fontFamily: 'var(--font-cairo)' }}>
+                    {product.name} - تفاصيل المتغير
                   </h2>
                   <p className="text-stone">
                     SKU: {selectedVariantForModal.sku}
@@ -649,25 +684,25 @@ export default function ProductDetailPage() {
                 <div className="space-y-4">
                   {/* Color */}
                   <div>
-                    <h3 className="text-sm font-medium text-stone mb-1">Color</h3>
+                    <h3 className="text-sm font-medium text-stone mb-1" style={{ fontFamily: 'var(--font-cairo)' }}>اللون</h3>
                     <p className="text-lg text-charcoal">{selectedVariantForModal.color_name}</p>
                   </div>
 
                   {/* Size */}
                   <div>
-                    <h3 className="text-sm font-medium text-stone mb-1">Size</h3>
+                    <h3 className="text-sm font-medium text-stone mb-1" style={{ fontFamily: 'var(--font-cairo)' }}>المقاس</h3>
                     <p className="text-lg text-charcoal">{selectedVariantForModal.size_name}</p>
                   </div>
 
                   {/* Age */}
                   <div>
-                    <h3 className="text-sm font-medium text-stone mb-1">Age Group</h3>
+                    <h3 className="text-sm font-medium text-stone mb-1" style={{ fontFamily: 'var(--font-cairo)' }}>الفئة العمرية</h3>
                     <p className="text-lg text-charcoal">{selectedVariantForModal.age_label}</p>
                   </div>
 
                   {/* Price */}
                   <div>
-                    <h3 className="text-sm font-medium text-stone mb-1">Price</h3>
+                    <h3 className="text-sm font-medium text-stone mb-1" style={{ fontFamily: 'var(--font-cairo)' }}>السعر</h3>
                     <div className="flex items-center space-x-2">
                       <p className="text-2xl font-bold text-charcoal">
                         ${parseFloat(selectedVariantForModal.price).toFixed(2)}
@@ -683,19 +718,19 @@ export default function ProductDetailPage() {
 
                   {/* Stock Information */}
                   <div>
-                    <h3 className="text-sm font-medium text-stone mb-1">Stock Status</h3>
+                    <h3 className="text-sm font-medium text-stone mb-1" style={{ fontFamily: 'var(--font-cairo)' }}>حالة المخزون</h3>
                     <div className="space-y-1">
                       <p className={`text-lg ${selectedVariantForModal.available_quantity > 0 ? 'text-green-600' : 'text-red-600'}`}>
                         {selectedVariantForModal.available_quantity > 0 ? (
-                          <>✓ {selectedVariantForModal.available_quantity} available</>
+                          <>✓ {selectedVariantForModal.available_quantity} متوفر</>
                         ) : (
-                          <>✗ Out of stock</>
+                          <>✗ غير متوفر في المخزون</>
                         )}
                       </p>
                       <p className="text-sm text-stone">
-                        {selectedVariantForModal.quantity_on_hand} total stock
+                        {selectedVariantForModal.quantity_on_hand} إجمالي المخزون
                         {selectedVariantForModal.quantity_reserved > 0 && (
-                          <> ({selectedVariantForModal.quantity_reserved} reserved)</>
+                          <> ({selectedVariantForModal.quantity_reserved} محجوز)</>
                         )}
                       </p>
                     </div>
@@ -703,13 +738,13 @@ export default function ProductDetailPage() {
 
                   {/* Status */}
                   <div>
-                    <h3 className="text-sm font-medium text-stone mb-1">Status</h3>
+                    <h3 className="text-sm font-medium text-stone mb-1" style={{ fontFamily: 'var(--font-cairo)' }}>الحالة</h3>
                     <span className={`inline-flex px-3 py-1 rounded-full text-sm font-medium ${
                       selectedVariantForModal.is_active 
                         ? 'bg-green-100 text-green-800' 
                         : 'bg-red-100 text-red-800'
                     }`}>
-                      {selectedVariantForModal.is_active ? 'Active' : 'Inactive'}
+                      {selectedVariantForModal.is_active ? 'نشط' : 'غير نشط'}
                     </span>
                   </div>
 
@@ -722,7 +757,7 @@ export default function ProductDetailPage() {
                       }}
                       className="w-full bg-soft-beige text-charcoal px-6 py-3 rounded-lg font-medium hover:bg-soft-beige/90 transition-colors"
                     >
-                      Select This Variant
+                      اختر هذا المتغير
                     </button>
                     
                     {selectedVariantForModal.is_active && selectedVariantForModal.available_quantity > 0 && (
@@ -734,7 +769,7 @@ export default function ProductDetailPage() {
                         }}
                         className="w-full bg-charcoal text-white px-6 py-3 rounded-lg font-medium hover:bg-charcoal/90 transition-colors"
                       >
-                        Add to Cart
+                        أضف إلى السلة
                       </button>
                     )}
                   </div>
@@ -745,16 +780,16 @@ export default function ProductDetailPage() {
               <div className="mt-6 pt-6 border-t border-border">
                 <div className="grid grid-cols-2 gap-4 text-sm text-stone">
                   <div>
-                    <span className="font-medium">Variant ID:</span> {selectedVariantForModal.id}
+                    <span className="font-medium">معرف المتغير:</span> {selectedVariantForModal.id}
                   </div>
                   <div>
-                    <span className="font-medium">Product ID:</span> {selectedVariantForModal.product_id}
+                    <span className="font-medium">معرف المنتج:</span> {selectedVariantForModal.product_id}
                   </div>
                   <div>
-                    <span className="font-medium">Created:</span> {new Date(selectedVariantForModal.created_at).toLocaleDateString()}
+                    <span className="font-medium">تاريخ الإنشاء:</span> {new Date(selectedVariantForModal.created_at).toLocaleDateString()}
                   </div>
                   <div>
-                    <span className="font-medium">Last Updated:</span> {new Date(selectedVariantForModal.updated_at).toLocaleDateString()}
+                    <span className="font-medium">آخر تحديث:</span> {new Date(selectedVariantForModal.updated_at).toLocaleDateString()}
                   </div>
                 </div>
               </div>

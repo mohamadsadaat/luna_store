@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ShoppingCart, Search, Menu, X } from "lucide-react"
+import { ShoppingCart, Menu, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useState } from "react"
 import { SearchModal } from "@/components/search/search-modal"
@@ -27,11 +27,11 @@ export function Header() {
           {/* Logo */}
           <Link href="/" className="flex items-center space-x-2">
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-soft-beige">
-              <span className="text-sm font-bold text-charcoal">LS</span>
+              <span className="text-sm font-bold text-charcoal">BB</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="header-wordmark text-lg font-semibold tracking-[0.14em] text-charcoal sm:text-xl">
-                Luna Store
+                BaBy Boss
               </span>
               {isAdminRoute && (
                 <span className="hidden rounded-full border border-soft-beige/40 bg-cream px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.2em] text-stone sm:inline-flex">
@@ -56,9 +56,6 @@ export function Header() {
 
           {/* Right Actions */}
           <div className="flex items-center space-x-4">
-            <Button variant="ghost" size="icon" onClick={() => setIsSearchOpen(true)}>
-              <Search className="h-5 w-5" />
-            </Button>
             <Link href="/cart">
               <Button variant="ghost" size="icon" className="relative">
                 <ShoppingCart className="h-5 w-5" />

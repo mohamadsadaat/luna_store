@@ -48,12 +48,31 @@ interface EditProductModalProps {
   onUpdate: (updatedProduct: Product) => void
 }
 
-// Predefined options for dropdowns
-const COLOR_OPTIONS = [
-  'Red', 'Blue', 'Green', 'Yellow', 'Black', 'White', 'Gray', 'Pink', 'Purple', 'Orange',
-  'Brown', 'Navy', 'Cream', 'Beige', 'Khaki', 'Maroon', 'Teal', 'Coral', 'Mint', 'Lavender',
-  'Gold', 'Silver', 'Multi', 'Pattern', 'Floral', 'Striped', 'Polka Dot'
+// Predefined options for dropdowns - Categorized colors
+const LIGHT_COLORS = [
+  "White", "Cream", "Beige", "Ivory", "Pearl", "Vanilla", "Almond", "Latte", "Champagne", "Bone",
+  "Pink", "Rose", "Blush", "Peach", "Coral", "Salmon", "Magenta", "Fuchsia", "Lavender", "Lilac",
+  "Yellow", "Gold", "Mustard", "Lemon", "Butter", "Honey", "Amber", "Saffron", "Apricot", "Citrine",
+  "Light Blue", "Sky Blue", "Baby Blue", "Powder Blue", "Periwinkle", "Turquoise", "Mint", "Seafoam", "Aqua", "Teal Light",
+  "Light Gray", "Silver", "Platinum", "Charcoal Light", "Ash", "Stone", "Sage", "Olive Light", "Khaki", "Taupe",
+  "Light Green", "Mint Green", "Pistachio", "Lime Light", "Chartreuse", "Jade Light", "Emerald Light", "Sea Green", "Celery", "Pale Green",
+  "Light Purple", "Orchid", "Violet Light", "Plum Light", "Mauve", "Heather", "Wisteria", "Thistle", "Lavender Light", "Periwinkle Purple",
+  "Floral", "Star", "Moon", "Cloud", "Rainbow", "Pastel", "Multi Light", "Pattern Light", "Polka Dot Light", "Striped Light"
 ]
+
+const DARK_COLORS = [
+  "Black", "Navy", "Dark Blue", "Royal Blue", "Midnight Blue", "Indigo", "Cobalt", "Sapphire", "Teal", "Dark Teal",
+  "Dark Gray", "Charcoal", "Slate", "Graphite", "Anthracite", "Gunmetal", "Steel", "Iron", "Lead", "Dark Silver",
+  "Brown", "Dark Brown", "Chocolate", "Coffee", "Espresso", "Chestnut", "Walnut", "Mahogany", "Ebony", "Dark Wood",
+  "Dark Green", "Forest Green", "Hunter Green", "Olive Dark", "Army Green", "Pine", "Emerald Dark", "Jade Dark", "Bottle Green", "Moss",
+  "Dark Purple", "Royal Purple", "Violet Dark", "Plum Dark", "Eggplant", "Grape", "Berry", "Wine", "Burgundy", "Maroon",
+  "Dark Red", "Crimson", "Ruby", "Garnet", "Blood Red", "Fire Engine", "Cherry", "Brick", "Rust", "Mahogany Red",
+  "Orange", "Dark Orange", "Burnt Orange", "Terracotta", "Copper", "Bronze", "Rust Orange", "Pumpkin", "Carrot", "Tangerine",
+  "Multi Dark", "Pattern Dark", "Striped Dark", "Polka Dot Dark", "Camouflage", "Leopard", "Zebra", "Tiger", "Snake", "Animal Print"
+]
+
+// Keep the old COLOR_OPTIONS for backward compatibility
+const COLOR_OPTIONS = [...LIGHT_COLORS, ...DARK_COLORS]
 
 const SIZE_OPTIONS = [
   'Newborn', '0-3m', '3-6m', '6-9m', '9-12m', '12-18m', '18-24m', '2T', '3T', '4T', '5T',
@@ -1194,9 +1213,16 @@ export function EditProductModal({ isOpen, onClose, product, onUpdate }: EditPro
                       }`}
                     >
                       <option value="">Select a color</option>
-                      {COLOR_OPTIONS.map(color => (
-                        <option key={color} value={color}>{color}</option>
-                      ))}
+                      <optgroup label="🌞 Light Colors">
+                        {LIGHT_COLORS.map(color => (
+                          <option key={color} value={color}>{color}</option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="🌙 Dark Colors">
+                        {DARK_COLORS.map(color => (
+                          <option key={color} value={color}>{color}</option>
+                        ))}
+                      </optgroup>
                     </select>
                     {variantErrors.color_name && (
                       <p className="text-sm text-red-500">{variantErrors.color_name}</p>

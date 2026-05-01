@@ -1,7 +1,8 @@
-"use client"
+﻿"use client"
 
 import React, { useState, useEffect, useCallback } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { 
   ShoppingCart, 
@@ -214,6 +215,7 @@ const fallbackSalesSummary: ProductSalesSummary = {
 }
 
 export default function AdminDashboard() {
+  const router = useRouter()
   const [activeTab, setActiveTab] = useState("overview")
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
@@ -275,6 +277,11 @@ export default function AdminDashboard() {
   })
   const [orderStatsLoading, setOrderStatsLoading] = useState(false)
   const [orderStatsError, setOrderStatsError] = useState("")
+
+  // Real orders state for overview section
+  const [recentOrdersData, setRecentOrdersData] = useState<Order[]>([])
+  const [recentOrdersLoading, setRecentOrdersLoading] = useState(false)
+  const [recentOrdersError, setRecentOrdersError] = useState("")
 
   const fetchCategories = useCallback(async (search = "", page = 1) => {
     setCategoriesLoading(true)
@@ -385,6 +392,25 @@ export default function AdminDashboard() {
       alert('Failed to delete category. Please check your connection and try again.')
     }
   }
+
+  const fetchRecentOrders = useCallback(async () => {
+    setRecentOrdersLoading(true)
+    setRecentOrdersError("")
+    
+    try {
+      // Fetch recent orders for overview section (limit to 4 most recent)
+      const response = await getOrders({ per_page: 4 })
+      const orders = response.data
+      
+      setRecentOrdersData(orders)
+      console.log('✅ Recent orders fetched successfully:', orders)
+    } catch (error) {
+      console.error('❌ Error fetching recent orders:', error)
+      setRecentOrdersError(error instanceof Error ? error.message : 'Failed to fetch recent orders')
+    } finally {
+      setRecentOrdersLoading(false)
+    }
+  }, [])
 
   const fetchOrderStatistics = useCallback(async () => {
     setOrderStatsLoading(true)
@@ -525,9 +551,77 @@ export default function AdminDashboard() {
     setIsEditProductModalOpen(true)
   }
 
-  const handleViewProductDetails = (product: any) => {
-    setSelectedProductForDetails(product)
-    setIsProductDetailsModalOpen(true)
+  const handleViewProductDetails = async (product: any) => {
+    console.log('Product details:', product)
+    
+    // Use the correct admin API endpoint that returns variants with images
+    try {
+      const token = localStorage.getItem('auth_token')
+      if (token) {
+        console.log('Fetching product with variants from admin API:', product.id)
+        const productResponse = await fetch(`${API_BASE_URL}/api/admin/products/${product.id}/with-variants`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json'
+          }
+        })
+        
+        if (productResponse.ok) {
+          const productData = await productResponse.json()
+          console.log('Admin API with-variants data:', productData)
+          
+          // Update product with complete data from admin API
+          const updatedProduct = {
+            ...product,
+            ...productData.product,
+            variants: productData.product.variants || []
+          }
+          
+          console.log('Updated product with variants and images:', updatedProduct)
+          console.log('Variants from admin API:', updatedProduct.variants)
+          
+          if (updatedProduct.variants && updatedProduct.variants.length > 0) {
+            console.log('First variant from admin API:', updatedProduct.variants[0])
+            console.log('First variant image fields from admin API:', {
+              image: updatedProduct.variants[0].image,
+              images: updatedProduct.variants[0].images,
+              image_url: updatedProduct.variants[0].image_url,
+              primary_image: updatedProduct.variants[0].primary_image,
+              primary_image_url: updatedProduct.variants[0].primary_image_url
+            })
+            
+            // Test the image URL directly
+            const variantImage = updatedProduct.variants[0].image || 
+                              (updatedProduct.variants[0].images && updatedProduct.variants[0].images.length > 0 ? 
+                                updatedProduct.variants[0].images[0].url : null)
+            console.log('TEST: Variant image URL:', variantImage)
+            
+            if (variantImage) {
+              console.log('TEST: Image URL exists, should display')
+            } else {
+              console.log('TEST: No image URL found, will use fallback')
+            }
+          }
+          
+          setSelectedProductForDetails(updatedProduct)
+          setIsProductDetailsModalOpen(true)
+        } else {
+          console.log('Failed to fetch from admin with-variants API:', productResponse.status)
+          // Fallback to original product data
+          setSelectedProductForDetails(product)
+          setIsProductDetailsModalOpen(true)
+        }
+      } else {
+        console.log('No token found, using original product data')
+        setSelectedProductForDetails(product)
+        setIsProductDetailsModalOpen(true)
+      }
+    } catch (error) {
+      console.log('Error fetching from admin with-variants API:', error)
+      // Fallback to original product data
+      setSelectedProductForDetails(product)
+      setIsProductDetailsModalOpen(true)
+    }
   }
 
   const handleProductUpdated = (updatedProduct: any) => {
@@ -761,6 +855,11 @@ export default function AdminDashboard() {
     }
   }, [])
 
+  // Fetch categories on component mount for product filter
+  useEffect(() => {
+    fetchCategories("", 1)
+  }, [])
+
   useEffect(() => {
     if (activeTab === 'categories') {
       fetchCategories(categorySearch, 1)
@@ -804,6 +903,14 @@ export default function AdminDashboard() {
 
     return () => clearTimeout(timer)
   }, [fetchOrderStatistics])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchRecentOrders()
+    }, 0)
+
+    return () => clearTimeout(timer)
+  }, [fetchRecentOrders])
 
   // Listen for category creation and update events
   useEffect(() => {
@@ -856,15 +963,46 @@ export default function AdminDashboard() {
     return `$${amount.toFixed(2)}`
   }
 
+  // Helper function to normalize order data between mock and API formats
+  const normalizeOrder = (order: any) => {
+    // Check if this is an API order (has order_number) or mock order (has orderNumber)
+    if (order.order_number) {
+      // API order format
+      return {
+        ...order,
+        orderNumber: order.order_number,
+        customerName: order.customer_name,
+        customerEmail: order.customer_phone || 'No email', // API doesn't have email, use phone
+        date: order.placed_at || order.created_at
+      }
+    } else {
+      // Mock order format - return as is
+      return {
+        ...order,
+        date: order.date || order.created_at
+      }
+    }
+  }
+
+  // Helper function to safely get items count
+  const getItemsCount = (order: any) => {
+    if (order.items_count) return order.items_count
+    if (typeof order.items === 'number') return order.items
+    if (Array.isArray(order.items)) return order.items.length
+    return 0
+  }
+
   const filteredOrders = mockOrders.filter(order => {
-    const matchesSearch = order.orderNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         order.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         order.customerEmail.toLowerCase().includes(searchTerm.toLowerCase())
+    const normalizedOrder = normalizeOrder(order)
+    const matchesSearch = normalizedOrder.orderNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         normalizedOrder.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         normalizedOrder.customerEmail.toLowerCase().includes(searchTerm.toLowerCase())
     const matchesStatus = statusFilter === "all" || order.status === statusFilter
     return matchesSearch && matchesStatus
   })
 
-  const recentOrders = filteredOrders.slice(0, 4)
+  // Use real orders data from API for recent orders, fallback to mock if API fails
+  const recentOrders = recentOrdersData.length > 0 ? recentOrdersData : filteredOrders.slice(0, 4)
   const totalOrdersCount = orderCounts.total_orders_count
   const otherOrdersCount = orderCounts.active_orders_count
   const shippedOrders = mockOrders.filter((order) => order.status === "shipped").length
@@ -877,7 +1015,7 @@ export default function AdminDashboard() {
     { id: "products", name: "Products", hint: "Catalog", icon: Package },
     { id: "categories", name: "Categories", hint: "Structure", icon: Package },
     { id: "collections", name: "Collections", hint: "Groups", icon: Package },
-    { id: "customers", name: "Open Inventory Management", hint: "Stock", icon: Package },
+    { id: "inventory", name: "Inventory Management", hint: "Stock", icon: Package },
   ] as const
 
   const overviewStats = [
@@ -945,7 +1083,15 @@ export default function AdminDashboard() {
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => {
+                    if (tab.id === 'inventory') {
+                      router.push('/admin/inventory')
+                    } else if (tab.id === 'collections') {
+                      router.push('/admin/collections')
+                    } else {
+                      setActiveTab(tab.id)
+                    }
+                  }}
                   className={`flex min-w-0 items-center gap-3 rounded-2xl px-4 py-3 text-left transition-all ${
                     activeTab === tab.id
                       ? "bg-charcoal text-warm-white shadow-[0_14px_30px_rgba(61,61,61,0.18)]"
@@ -1037,64 +1183,99 @@ export default function AdminDashboard() {
                 </div>
 
                 <div className="mt-6 space-y-3 md:hidden">
-                  {recentOrders.map((order) => (
-                    <div key={order.id} className="rounded-2xl border border-border bg-cream/50 p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <p className="text-sm font-semibold text-charcoal">{order.orderNumber}</p>
-                          <p className="mt-1 text-sm text-stone">{order.customerName}</p>
-                          <p className="text-xs text-stone">{order.customerEmail}</p>
-                        </div>
-                        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${getStatusColor(order.status)}`}>
-                          {order.status}
-                        </span>
-                      </div>
-                      <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                        <div className="rounded-2xl bg-white px-3 py-2">
-                          <p className="text-xs uppercase tracking-[0.18em] text-stone">Items</p>
-                          <p className="mt-1 font-semibold text-charcoal">{order.items}</p>
-                        </div>
-                        <div className="rounded-2xl bg-white px-3 py-2">
-                          <p className="text-xs uppercase tracking-[0.18em] text-stone">Total</p>
-                          <p className="mt-1 font-semibold text-charcoal">${order.total}</p>
-                        </div>
-                      </div>
+                  {recentOrdersLoading ? (
+                    <div className="text-center py-8">
+                      <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-soft-beige" />
+                      <p className="text-stone">Loading recent orders...</p>
                     </div>
-                  ))}
+                  ) : recentOrdersError ? (
+                    <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-center">
+                      <p className="text-sm text-red-600">{recentOrdersError}</p>
+                      <Button onClick={fetchRecentOrders} variant="outline" className="mt-3 rounded-full border-red-200 text-sm">
+                        Try again
+                      </Button>
+                    </div>
+                  ) : recentOrders.length === 0 ? (
+                    <div className="text-center py-8">
+                      <p className="text-stone">No recent orders found</p>
+                    </div>
+                  ) : (
+                    recentOrders.map((order) => {
+                      const normalizedOrder = normalizeOrder(order)
+                      return (
+                      <div key={order.id} className="rounded-2xl border border-border bg-cream/50 p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <p className="text-sm font-semibold text-charcoal">{normalizedOrder.orderNumber}</p>
+                            <p className="mt-1 text-sm text-stone">{normalizedOrder.customerName}</p>
+                            <p className="text-xs text-stone">{normalizedOrder.customerEmail}</p>
+                          </div>
+                          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${getStatusColor(order.status)}`}>
+                            {order.status}
+                          </span>
+                        </div>
+                        <div className="mt-3 flex items-center justify-between">
+                          <span className="text-sm font-medium text-charcoal">{formatCurrency(order.total)}</span>
+                          <span className="text-xs text-stone">{formatOrderDate(normalizedOrder.date)}</span>
+                        </div>
+                      </div>
+                      )
+                    })
+                  )}
                 </div>
 
                 <div className="mt-6 hidden overflow-x-auto md:block">
-                  <table className="w-full">
-                    <thead>
-                      <tr className="border-b border-border">
-                        <th className="px-4 py-3 text-left text-sm font-medium text-stone">Order #</th>
-                        <th className="px-4 py-3 text-left text-sm font-medium text-stone">Customer</th>
-                        <th className="px-4 py-3 text-left text-sm font-medium text-stone">Items</th>
-                        <th className="px-4 py-3 text-left text-sm font-medium text-stone">Total</th>
-                        <th className="px-4 py-3 text-left text-sm font-medium text-stone">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {recentOrders.map((order) => (
-                        <tr key={order.id} className="border-b border-border last:border-0">
-                          <td className="px-4 py-4 text-sm font-medium text-charcoal">{order.orderNumber}</td>
-                          <td className="px-4 py-4">
-                            <div>
-                              <p className="text-sm font-medium text-charcoal">{order.customerName}</p>
-                              <p className="text-xs text-stone">{order.customerEmail}</p>
-                            </div>
-                          </td>
-                          <td className="px-4 py-4 text-sm text-charcoal">{order.items}</td>
-                          <td className="px-4 py-4 text-sm text-charcoal">${order.total}</td>
-                          <td className="px-4 py-4">
-                            <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${getStatusColor(order.status)}`}>
-                              {order.status}
-                            </span>
-                          </td>
+                  {recentOrdersLoading ? (
+                    <div className="text-center py-8">
+                      <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-soft-beige" />
+                      <p className="text-stone">Loading recent orders...</p>
+                    </div>
+                  ) : recentOrdersError ? (
+                    <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-center">
+                      <p className="text-sm text-red-600">{recentOrdersError}</p>
+                      <Button onClick={fetchRecentOrders} variant="outline" className="mt-3 rounded-full border-red-200 text-sm">
+                        Try again
+                      </Button>
+                    </div>
+                  ) : recentOrders.length === 0 ? (
+                    <div className="text-center py-8">
+                      <p className="text-stone">No recent orders found</p>
+                    </div>
+                  ) : (
+                    <table className="w-full">
+                      <thead>
+                        <tr className="border-b border-border">
+                          <th className="px-4 py-3 text-left text-sm font-medium text-stone">Order #</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-stone">Customer</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-stone">Items</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-stone">Total</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-stone">Status</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {recentOrders.map((order) => {
+                          const normalizedOrder = normalizeOrder(order)
+                          return (
+                          <tr key={order.id} className="border-b border-border last:border-0">
+                            <td className="px-4 py-4 text-sm font-medium text-charcoal">{normalizedOrder.orderNumber}</td>
+                            <td className="px-4 py-4">
+                              <div>
+                                <p className="text-sm font-medium text-charcoal">{normalizedOrder.customerName}</p>
+                                <p className="text-xs text-stone">{normalizedOrder.customerEmail}</p>
+                              </div>
+                            </td>
+                            <td className="px-4 py-4 text-sm text-charcoal">{getItemsCount(order)}</td>
+                            <td className="px-4 py-4 text-sm text-charcoal">{formatCurrency(order.total)}</td>
+                            <td className="px-4 py-4">
+                              <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${getStatusColor(order.status)}`}>
+                                {order.status}
+                              </span>
+                            </td>
+                          </tr>
+                        )})}
+                      </tbody>
+                    </table>
+                  )}
                 </div>
               </div>
 
@@ -1780,18 +1961,15 @@ export default function AdminDashboard() {
           <div className="rounded-3xl border border-border bg-warm-white p-6 sm:p-8">
             <div className="mx-auto max-w-2xl py-8 text-center sm:py-12">
               <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-blue-100 text-blue-600">
-                <Package className="h-10 w-10" />
+                <Users className="h-10 w-10" />
               </div>
-              <h3 className="mt-6 text-2xl font-semibold tracking-tight text-charcoal">Inventory Management</h3>
+              <h3 className="mt-6 text-2xl font-semibold tracking-tight text-charcoal">Customer Management</h3>
               <p className="mt-3 text-sm leading-7 text-stone">
-                Access comprehensive inventory management tools to track stock levels, manage variants, and monitor product availability across your catalog.
+                View and manage customer information, order history, and account details. Customer management tools will be available here soon.
               </p>
-              <Button 
-                onClick={() => window.open('http://localhost:3000/admin/inventory', '_blank')}
-                className="mt-6 rounded-full border-soft-beige/50 px-6"
-              >
-                Open Inventory Management
-              </Button>
+              <div className="mt-6 text-sm text-stone">
+                Customer management features coming soon...
+              </div>
             </div>
           </div>
         )}

@@ -72,6 +72,17 @@ export default function CollectionsPage() {
     sort_order: 1
   })
   const [createLoading, setCreateLoading] = useState(false)
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  
+  // Edit collection form state
+  const [editFormData, setEditFormData] = useState({
+    name: '',
+    description: '',
+    is_active: true,
+    sort_order: 1
+  })
+  const [editSelectedFile, setEditSelectedFile] = useState<File | null>(null)
+  const [editLoading, setEditLoading] = useState(false)
 
   // Fetch collections
   const fetchCollections = useCallback(async () => {
@@ -111,6 +122,7 @@ export default function CollectionsPage() {
 
   // Fetch available products for adding to collection
   const fetchAvailableProducts = async () => {
+    console.log('fetchAvailableProducts called!')
     setProductsLoading(true)
     try {
       const token = localStorage.getItem('auth_token')
@@ -132,6 +144,16 @@ export default function CollectionsPage() {
       }
 
       const data = await response.json()
+      console.log('Available products data:', data.data)
+      if (data.data && data.data.length > 0) {
+        console.log('First product structure:', data.data[0])
+        console.log('First product primary_image:', data.data[0].primary_image)
+        console.log('All product fields:', Object.keys(data.data[0]))
+        console.log('First product images:', data.data[0].images)
+        console.log('First product image_url:', data.data[0].image_url)
+        console.log('First product image:', data.data[0].image)
+        console.log('First product image_path:', data.data[0].image_path)
+      }
       setAvailableProducts(data.data || [])
     } catch (error) {
       console.error('Error fetching available products:', error)
@@ -205,6 +227,160 @@ export default function CollectionsPage() {
     }
   }
 
+  // Edit collection
+  const editCollection = async (collectionId: number) => {
+    setEditLoading(true)
+    setError("")
+
+    try {
+      const token = localStorage.getItem('auth_token')
+      if (!token) {
+        setError("Please login to continue")
+        return
+      }
+
+      let response: Response
+
+      if (editSelectedFile) {
+        console.log('Using FormData format (with image)')
+        console.log('Selected file details:', {
+          name: editSelectedFile.name,
+          type: editSelectedFile.type,
+          size: editSelectedFile.size,
+          lastModified: editSelectedFile.lastModified
+        })
+        
+        // Use FormData when there's an image to upload
+        const formData = new FormData()
+        
+        // Add text fields - try different field names and formats
+        if (editFormData.name.trim()) {
+          formData.append('name', editFormData.name.trim())
+          console.log('Added name:', editFormData.name.trim())
+        }
+        
+        if (editFormData.description.trim()) {
+          formData.append('description', editFormData.description.trim())
+          console.log('Added description:', editFormData.description.trim())
+        }
+        
+        // Try both boolean and string formats for is_active
+        formData.append('is_active', editFormData.is_active ? '1' : '0')
+        console.log('Added is_active (as string):', editFormData.is_active ? '1' : '0')
+        
+        formData.append('sort_order', editFormData.sort_order.toString())
+        console.log('Added sort_order:', editFormData.sort_order.toString())
+        
+        // Also try adding as _method for Laravel compatibility
+        formData.append('_method', 'PUT')
+        console.log('Added _method: PUT')
+        
+        // Validate and add image file
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/gif', 'image/webp']
+        if (!allowedTypes.includes(editSelectedFile.type)) {
+          throw new Error('Invalid file type. Please upload a valid image file (jpeg, png, jpg, gif, webp)')
+        }
+        
+        // Validate file size (10MB max)
+        if (editSelectedFile.size > 10 * 1024 * 1024) {
+          throw new Error('File size too large. Please upload an image smaller than 10MB')
+        }
+        
+        formData.append('image', editSelectedFile)
+        console.log('Added image file:', editSelectedFile.name)
+
+        console.log('FormData contents:')
+        for (let [key, value] of formData.entries()) {
+          console.log(key, value instanceof File ? `File: ${value.name} (${(value.size / 1024 / 1024).toFixed(2)}MB)` : value)
+        }
+
+        const requestUrl = `${API_BASE_URL}/api/admin/collections/${collectionId}`
+        console.log('Making FormData request to:', requestUrl)
+        console.log('Request headers:', {
+          'Authorization': `Bearer ${token.substring(0, 20)}...`
+        })
+
+        response = await fetch(requestUrl, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json'
+            // DO NOT set Content-Type for FormData - browser sets it automatically with boundary
+          },
+          body: formData
+        })
+      } else {
+        console.log('Using JSON format (no image)')
+        // Use JSON when no image is being uploaded
+        const requestData = {
+          name: editFormData.name.trim(),
+          description: editFormData.description.trim() || null,
+          is_active: editFormData.is_active,
+          sort_order: editFormData.sort_order
+        }
+
+        console.log('Request data:', requestData)
+
+        response = await fetch(`${API_BASE_URL}/api/admin/collections/${collectionId}`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(requestData)
+        })
+      }
+
+      console.log('Response status:', response.status)
+
+      if (!response.ok) {
+        const errorText = await response.text()
+        console.error('Edit collection error:', errorText)
+        
+        if (response.status === 422) {
+          // Validation error
+          const errorData = JSON.parse(errorText)
+          if (errorData.errors) {
+            const errorMessages = Object.values(errorData.errors).flat()
+            throw new Error(errorMessages.join(', '))
+          }
+        }
+        
+        throw new Error(`Failed to edit collection: ${response.status}`)
+      }
+
+      const data = await response.json()
+      console.log('Collection edited successfully:', data)
+      console.log('Updated collection data:', data.data)
+      console.log('Updated image_path:', data.data?.image_path)
+      console.log('Full response structure:', JSON.stringify(data, null, 2))
+      
+      // Show success message
+      alert('Collection updated successfully!')
+      
+      // Reset form
+      setEditFormData({
+        name: '',
+        description: '',
+        is_active: true,
+        sort_order: 1
+      })
+      setEditSelectedFile(null)
+      
+      // Close modal
+      setShowEditModal(false)
+      setEditingCollection(null)
+      
+      // Refresh collections list
+      await fetchCollections()
+    } catch (error) {
+      console.error('Error editing collection:', error)
+      setError(error instanceof Error ? error.message : 'Failed to edit collection. Please try again.')
+    } finally {
+      setEditLoading(false)
+    }
+  }
+
   // Add products to collection
   const addProductsToCollection = async (collectionId: number, productIds: number[]) => {
     try {
@@ -261,32 +437,89 @@ export default function CollectionsPage() {
         return
       }
 
-      // Generate slug from name if not provided
-      const slug = createFormData.slug.trim() || createFormData.name
-        .toLowerCase()
-        .replace(/[^a-z0-9\s-]/g, '')
-        .replace(/\s+/g, '-')
-        .replace(/-+/g, '-')
-        .trim('-')
+      let response: Response
 
-      const requestData = {
-        name: createFormData.name.trim(),
-        slug: slug,
-        description: createFormData.description.trim(),
-        image_path: createFormData.image_path.trim(),
-        is_active: createFormData.is_active,
-        sort_order: createFormData.sort_order
+      if (selectedFile) {
+        console.log('Using FormData format (with image)')
+        // Use FormData when there's an image to upload
+        const formData = new FormData()
+        
+        // Generate slug from name if not provided
+        const slug = createFormData.slug.trim() || createFormData.name
+          .toLowerCase()
+          .replace(/[^a-z0-9\s-]/g, '')
+          .replace(/\s+/g, '-')
+          .replace(/-+/g, '-')
+          .trim()
+
+        formData.append('name', createFormData.name.trim())
+        formData.append('slug', slug)
+        
+        if (createFormData.description.trim()) {
+          formData.append('description', createFormData.description.trim())
+        }
+        
+        formData.append('is_active', createFormData.is_active ? '1' : '0')
+        formData.append('sort_order', createFormData.sort_order.toString())
+        
+        // Validate and add image file
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/gif', 'image/webp']
+        if (!allowedTypes.includes(selectedFile.type)) {
+          throw new Error('Invalid file type. Please upload a valid image file (jpeg, png, jpg, gif, webp)')
+        }
+        
+        // Validate file size (10MB max)
+        if (selectedFile.size > 10 * 1024 * 1024) {
+          throw new Error('File size too large. Please upload an image smaller than 10MB')
+        }
+        
+        formData.append('image', selectedFile)
+
+        console.log('FormData contents:')
+        for (let [key, value] of formData.entries()) {
+          console.log(key, value instanceof File ? `File: ${value.name} (${(value.size / 1024 / 1024).toFixed(2)}MB)` : value)
+        }
+
+        response = await fetch(`${API_BASE_URL}/api/admin/collections`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json'
+            // DO NOT set Content-Type for FormData - browser sets it automatically with boundary
+          },
+          body: formData
+        })
+      } else {
+        console.log('Using JSON format (no image)')
+        // Use JSON when no image is being uploaded
+        const slug = createFormData.slug.trim() || createFormData.name
+          .toLowerCase()
+          .replace(/[^a-z0-9\s-]/g, '')
+          .replace(/\s+/g, '-')
+          .replace(/-+/g, '-')
+          .trim()
+
+        const requestData = {
+          name: createFormData.name.trim(),
+          slug: slug,
+          description: createFormData.description.trim(),
+          image_path: createFormData.image_path.trim(),
+          is_active: createFormData.is_active,
+          sort_order: createFormData.sort_order
+        }
+
+        console.log('Request data:', requestData)
+
+        response = await fetch(`${API_BASE_URL}/api/admin/collections`, {
+          method: 'POST',
+          headers: {
+            'Accept': 'application/json',
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(requestData)
+        })
       }
-
-      const response = await fetch(`${API_BASE_URL}/api/admin/collections`, {
-        method: 'POST',
-        headers: {
-          'Accept': 'application/json',
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(requestData)
-      })
 
       if (!response.ok) {
         const errorText = await response.text()
@@ -306,6 +539,7 @@ export default function CollectionsPage() {
         is_active: true,
         sort_order: 1
       })
+      setSelectedFile(null)
       
       // Close modal
       setShowCreateModal(false)
@@ -472,6 +706,13 @@ export default function CollectionsPage() {
                     size="sm"
                     onClick={() => {
                       setEditingCollection(collection)
+                      setEditFormData({
+                        name: collection.name,
+                        description: collection.description || '',
+                        is_active: collection.is_active,
+                        sort_order: collection.sort_order || 1
+                      })
+                      setEditSelectedFile(null)
                       setShowEditModal(true)
                     }}
                     className="flex items-center gap-1"
@@ -551,13 +792,23 @@ export default function CollectionsPage() {
                         <div className="w-16 h-16 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
                           {product.primary_image ? (
                             <img
-                              src={`${API_BASE_URL}/${product.primary_image}`}
+                              src={`${API_BASE_URL}/storage/${product.primary_image}`}
                               alt={product.name}
                               className="w-full h-full object-cover"
+                              onError={(e) => {
+                                console.log('Collection product image failed to load:', `${API_BASE_URL}/storage/${product.primary_image}`)
+                                console.log('Product data:', product)
+                                // Try alternative path or use first image from images array
+                                if (product.images && product.images.length > 0 && product.images[0].image_url) {
+                                  e.currentTarget.src = product.images[0].image_url
+                                } else {
+                                  e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDgiIGhlaWdodD0iNDgiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiBmaWxsPSIjZjdmN2Y3Ii8+CiAgPHRleHQgeD0iNTAlIiB5PSI1MCUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM5OTkiIGZvbnQtc2l6ZT0iMTAiPk5vIEltYWc8L3RleHQ+Cjwvc3ZnPg=='
+                                }
+                              }}
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center">
-                              <ImageIcon className="h-6 w-6 text-gray-400" />
+                              <ImageIcon className="h-4 w-4 text-gray-400" />
                             </div>
                           )}
                         </div>
@@ -658,10 +909,83 @@ export default function CollectionsPage() {
                   />
                 </div>
 
-                {/* Image Path Field */}
+                {/* Image Upload Field */}
+                <div>
+                  <label htmlFor="image" className="block text-sm font-medium text-gray-700 mb-1">
+                    Collection Image
+                  </label>
+                  <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg hover:border-gray-400 transition-colors">
+                    <div className="space-y-1 text-center">
+                      {selectedFile ? (
+                        <div className="space-y-2">
+                          <div className="w-32 h-32 mx-auto bg-gray-100 rounded-lg overflow-hidden">
+                            <img
+                              src={URL.createObjectURL(selectedFile)}
+                              alt="Selected image"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <p className="text-sm text-gray-600">{selectedFile.name}</p>
+                          <p className="text-xs text-gray-500">
+                            {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+                          </p>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setSelectedFile(null)}
+                          >
+                            Remove Image
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <ImageIcon className="mx-auto h-12 w-12 text-gray-400" />
+                          <div className="flex text-sm text-gray-600">
+                            <label
+                              htmlFor="image"
+                              className="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500"
+                            >
+                              <span>Upload a file</span>
+                              <input
+                                id="image"
+                                name="image"
+                                type="file"
+                                className="sr-only"
+                                accept="image/jpeg,image/png,image/jpg,image/gif,image/webp"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0]
+                                  if (file) {
+                                    setSelectedFile(file)
+                                  }
+                                }}
+                              />
+                            </label>
+                            <p className="pl-1">or drag and drop</p>
+                          </div>
+                          <p className="text-xs text-gray-500">
+                            PNG, JPG, GIF, WEBP up to 10MB
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* OR Divider */}
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-gray-300" />
+                  </div>
+                  <div className="relative flex justify-center text-sm">
+                    <span className="px-2 bg-white text-gray-500">OR</span>
+                  </div>
+                </div>
+
+                {/* Image Path Field (Alternative) */}
                 <div>
                   <label htmlFor="image_path" className="block text-sm font-medium text-gray-700 mb-1">
-                    Image Path
+                    Image Path (Alternative)
                   </label>
                   <input
                     type="text"
@@ -670,9 +994,10 @@ export default function CollectionsPage() {
                     onChange={(e) => setCreateFormData({...createFormData, image_path: e.target.value})}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                     placeholder="collections/image-name.jpg"
+                    disabled={!!selectedFile}
                   />
                   <p className="text-xs text-gray-500 mt-1">
-                    Path relative to storage directory
+                    Path relative to storage directory (disabled when image is selected)
                   </p>
                 </div>
 
@@ -728,6 +1053,7 @@ export default function CollectionsPage() {
                       is_active: true,
                       sort_order: 1
                     })
+                    setSelectedFile(null)
                     setError("")
                   }}
                 >
@@ -807,11 +1133,16 @@ export default function CollectionsPage() {
                               
                               {/* Product Image */}
                               <div className="w-12 h-12 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
-                                {product.primary_image ? (
+                                {product.primary_image_url ? (
                                   <img
-                                    src={`${API_BASE_URL}/${product.primary_image}`}
+                                    src={product.primary_image_url}
                                     alt={product.name}
                                     className="w-full h-full object-cover"
+                                    onError={(e) => {
+                                      console.log('Product image failed to load:', product.primary_image_url)
+                                      console.log('Product data:', product)
+                                      e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDgiIGhlaWdodD0iNDgiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiBmaWxsPSIjZjdmN2Y3Ii8+CiAgPHRleHQgeD0iNTAlIiB5PSI1MCUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM5OTkiIGZvbnQtc2l6ZT0iMTAiPk5vIEltYWc8L3RleHQ+Cjwvc3ZnPg=='
+                                    }}
                                   />
                                 ) : (
                                   <div className="w-full h-full flex items-center justify-center">
@@ -882,13 +1213,221 @@ export default function CollectionsPage() {
         </div>
       )}
 
-      {/* Edit Collection Modal Placeholder */}
+      {/* Edit Collection Modal */}
       {showEditModal && editingCollection && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-            <h2 className="text-xl font-bold text-gray-900 mb-4">Edit Collection</h2>
-            <p className="text-gray-600 mb-4">Collection edit form will be implemented here.</p>
-            <Button onClick={() => setShowEditModal(false)}>Close</Button>
+          <div className="bg-white rounded-lg p-6 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-xl font-bold text-gray-900">Edit Collection</h2>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowEditModal(false)
+                  setEditFormData({
+                    name: '',
+                    description: '',
+                    is_active: true,
+                    sort_order: 1
+                  })
+                  setEditSelectedFile(null)
+                  setEditingCollection(null)
+                  setError("")
+                }}
+              >
+                ×
+              </Button>
+            </div>
+
+            <form onSubmit={(e) => {
+              e.preventDefault()
+              editCollection(editingCollection.id)
+            }}>
+              <div className="space-y-4">
+                {/* Name Field */}
+                <div>
+                  <label htmlFor="edit_name" className="block text-sm font-medium text-gray-700 mb-1">
+                    Collection Name
+                  </label>
+                  <input
+                    type="text"
+                    id="edit_name"
+                    value={editFormData.name}
+                    onChange={(e) => setEditFormData({...editFormData, name: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Enter collection name"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    Required field
+                  </p>
+                </div>
+
+                {/* Description Field */}
+                <div>
+                  <label htmlFor="edit_description" className="block text-sm font-medium text-gray-700 mb-1">
+                    Description
+                  </label>
+                  <textarea
+                    id="edit_description"
+                    value={editFormData.description}
+                    onChange={(e) => setEditFormData({...editFormData, description: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    rows={3}
+                    placeholder="Describe this collection..."
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    Optional field
+                  </p>
+                </div>
+
+                {/* Sort Order Field */}
+                <div>
+                  <label htmlFor="edit_sort_order" className="block text-sm font-medium text-gray-700 mb-1">
+                    Sort Order
+                  </label>
+                  <input
+                    type="number"
+                    id="edit_sort_order"
+                    value={editFormData.sort_order}
+                    onChange={(e) => setEditFormData({...editFormData, sort_order: parseInt(e.target.value) || 0})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    min="0"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    Minimum value: 0
+                  </p>
+                </div>
+
+                {/* Image Upload Field */}
+                <div>
+                  <label htmlFor="edit_image" className="block text-sm font-medium text-gray-700 mb-1">
+                    Collection Image (Optional)
+                  </label>
+                  <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg hover:border-gray-400 transition-colors">
+                    <div className="space-y-1 text-center">
+                      {editSelectedFile ? (
+                        <div className="space-y-2">
+                          <div className="w-32 h-32 mx-auto bg-gray-100 rounded-lg overflow-hidden">
+                            <img
+                              src={URL.createObjectURL(editSelectedFile)}
+                              alt="Selected image"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <p className="text-sm text-gray-600">{editSelectedFile.name}</p>
+                          <p className="text-xs text-gray-500">
+                            {(editSelectedFile.size / 1024 / 1024).toFixed(2)} MB
+                          </p>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setEditSelectedFile(null)}
+                          >
+                            Remove Image
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          {editingCollection.image_path && (
+                            <div className="mb-4">
+                              <p className="text-sm text-gray-600 mb-2">Current image:</p>
+                              <div className="w-24 h-24 mx-auto bg-gray-100 rounded-lg overflow-hidden">
+                                <img
+                                  src={`${API_BASE_URL}/storage/${editingCollection.image_path}`}
+                                  alt="Current collection image"
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjE4MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjE4MCIgZmlsbD0iI2Y3ZjdmNyIvPgogIDx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjOTk5IiBmb250LXNpemU9IjE0Ij5JbWFnZSBOb3QgQXZhaWxhYmxlPC90ZXh0Pgo8L3N2Zz4='
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          )}
+                          <ImageIcon className="mx-auto h-12 w-12 text-gray-400" />
+                          <div className="flex text-sm text-gray-600">
+                            <label
+                              htmlFor="edit_image"
+                              className="relative cursor-pointer bg-white rounded-md font-medium text-blue-600 hover:text-blue-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-blue-500"
+                            >
+                              <span>Upload a new image</span>
+                              <input
+                                id="edit_image"
+                                name="edit_image"
+                                type="file"
+                                className="sr-only"
+                                accept="image/jpeg,image/png,image/jpg,image/gif,image/webp"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0]
+                                  if (file) {
+                                    setEditSelectedFile(file)
+                                  }
+                                }}
+                              />
+                            </label>
+                            <p className="pl-1">or drag and drop</p>
+                          </div>
+                          <p className="text-xs text-gray-500">
+                            PNG, JPG, GIF, WEBP up to 10MB
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Upload new image to replace the current one
+                  </p>
+                </div>
+
+                {/* Active Status */}
+                <div className="flex items-center space-x-3">
+                  <input
+                    type="checkbox"
+                    id="edit_is_active"
+                    checked={editFormData.is_active}
+                    onChange={(e) => setEditFormData({...editFormData, is_active: e.target.checked})}
+                    className="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                  />
+                  <label htmlFor="edit_is_active" className="text-sm font-medium text-gray-700">
+                    Active (visible to customers)
+                  </label>
+                </div>
+
+                {/* Error Message */}
+                {error && (
+                  <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+                    {error}
+                  </div>
+                )}
+              </div>
+
+              {/* Form Actions */}
+              <div className="flex justify-end space-x-3 mt-6">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setShowEditModal(false)
+                    setEditFormData({
+                      name: '',
+                      description: '',
+                      is_active: true,
+                      sort_order: 1
+                    })
+                    setEditSelectedFile(null)
+                    setEditingCollection(null)
+                    setError("")
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={editLoading || !editFormData.name.trim()}
+                >
+                  {editLoading ? 'Updating...' : 'Update Collection'}
+                </Button>
+              </div>
+            </form>
           </div>
         </div>
       )}

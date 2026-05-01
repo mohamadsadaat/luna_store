@@ -1,6 +1,6 @@
 "use client"
 
-import { X, ChevronLeft, ChevronRight, History } from "lucide-react"
+import { X, ChevronLeft, ChevronRight, History, ArrowLeft } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import type { InventoryPaginationMeta, InventoryVariant, StockMovement } from "@/components/admin/inventory/types"
@@ -54,6 +54,17 @@ export function StockMovementsDrawer({
               <X className="h-5 w-5" />
             </Button>
           </div>
+        </div>
+
+        {/* Back button under navbar */}
+        <div className="px-5 pt-2 sm:px-6">
+          <button
+            onClick={onClose}
+            className="inline-flex items-center gap-2 rounded-full border border-soft-beige bg-white px-4 py-2 text-sm font-medium text-charcoal hover:bg-soft-beige/10 transition-colors shadow-sm"
+          >
+            <ArrowLeft className="h-4 w-4"/>
+            Back to Inventory
+          </button>
         </div>
 
         <div className="space-y-5 px-5 py-5 sm:px-6">

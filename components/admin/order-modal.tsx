@@ -34,7 +34,6 @@ export function OrderModal({ isOpen, onClose, onOrderCreated }: OrderModalProps)
   const [customerAddress, setCustomerAddress] = useState("")
   const [city, setCity] = useState("")
   const [notes, setNotes] = useState("")
-  const [shippingFee, setShippingFee] = useState("5.00")
   
   // Cart items
   const [cartItems, setCartItems] = useState<OrderItem[]>([])
@@ -115,7 +114,7 @@ export function OrderModal({ isOpen, onClose, onOrderCreated }: OrderModalProps)
   }
 
   const calculateTotal = () => {
-    return calculateSubtotal() + parseFloat(shippingFee || '0')
+    return calculateSubtotal()
   }
 
   const validateStep1 = () => {
@@ -176,7 +175,6 @@ export function OrderModal({ isOpen, onClose, onOrderCreated }: OrderModalProps)
         customer_address: customerAddress,
         city: city,
         notes: notes,
-        shipping_fee: parseFloat(shippingFee),
         items: cartItems.map(item => ({
           variant_id: item.variant_id,
           quantity: item.quantity
@@ -232,7 +230,6 @@ export function OrderModal({ isOpen, onClose, onOrderCreated }: OrderModalProps)
     setCustomerAddress("")
     setCity("")
     setNotes("")
-    setShippingFee("5.00")
     setCartItems([])
     setOrderSummary(null)
     setShowSuccess(false)
@@ -349,7 +346,7 @@ export function OrderModal({ isOpen, onClose, onOrderCreated }: OrderModalProps)
                     />
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 gap-4">
                     <div>
                       <Label htmlFor="city">City *</Label>
                       <Input
@@ -357,17 +354,6 @@ export function OrderModal({ isOpen, onClose, onOrderCreated }: OrderModalProps)
                         value={city}
                         onChange={(e) => setCity(e.target.value)}
                         placeholder="Enter city"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="shippingFee">Shipping Fee</Label>
-                      <Input
-                        id="shippingFee"
-                        type="number"
-                        step="0.01"
-                        value={shippingFee}
-                        onChange={(e) => setShippingFee(e.target.value)}
-                        placeholder="0.00"
                       />
                     </div>
                   </div>
@@ -494,29 +480,6 @@ export function OrderModal({ isOpen, onClose, onOrderCreated }: OrderModalProps)
                       <div>
                         <span className="text-gray-600">Name:</span>
                         <p className="font-medium">{customerName}</p>
-                      </div>
-                      <div>
-                        <span className="text-gray-600">Phone:</span>
-                        <p className="font-medium">{customerPhone}</p>
-                      </div>
-                      <div className="col-span-2">
-                        <span className="text-gray-600">Address:</span>
-                        <p className="font-medium">{customerAddress}</p>
-                      </div>
-                      <div>
-                        <span className="text-gray-600">City:</span>
-                        <p className="font-medium">{city}</p>
-                      </div>
-                      <div>
-                        <span className="text-gray-600">Shipping Fee:</span>
-                        <p className="font-medium">${parseFloat(shippingFee).toFixed(2)}</p>
-                      </div>
-                      {notes && (
-                        <div className="col-span-2">
-                          <span className="text-gray-600">Notes:</span>
-                          <p className="font-medium">{notes}</p>
-                        </div>
-                      )}
                     </div>
                   </div>
 
@@ -546,20 +509,13 @@ export function OrderModal({ isOpen, onClose, onOrderCreated }: OrderModalProps)
                       Order Summary
                     </h4>
                     <div className="space-y-2">
-                      <div className="flex justify-between text-sm">
-                        <span>Subtotal:</span>
-                        <span>${calculateSubtotal().toFixed(2)}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span>Shipping Fee:</span>
-                        <span>${parseFloat(shippingFee).toFixed(2)}</span>
-                      </div>
-                      <div className="flex justify-between font-bold text-lg border-t pt-2">
+                      <div className="flex justify-between font-bold text-lg">
                         <span>Total:</span>
                         <span>${calculateTotal().toFixed(2)}</span>
                       </div>
                     </div>
                   </div>
+                </div>
                 </div>
               )}
             </div>

@@ -83,7 +83,27 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
   // Step 3: Product Images
   const [productImages, setProductImages] = useState<ProductImage[]>([])
 
-  const colors = ["white", "cream", "pink", "blue", "yellow", "gray", "navy", "floral", "star", "moon", "cloud", "black", "rose", "lavender", "pearl"]
+  const lightColors = [
+    "White", "Cream", "Beige", "Ivory", "Pearl", "Vanilla", "Almond", "Latte", "Champagne", "Bone",
+    "Pink", "Rose", "Blush", "Peach", "Coral", "Salmon", "Magenta", "Fuchsia", "Lavender", "Lilac",
+    "Yellow", "Gold", "Mustard", "Lemon", "Butter", "Honey", "Amber", "Saffron", "Apricot", "Citrine",
+    "Light Blue", "Sky Blue", "Baby Blue", "Powder Blue", "Periwinkle", "Turquoise", "Mint", "Seafoam", "Aqua", "Teal Light",
+    "Light Gray", "Silver", "Platinum", "Charcoal Light", "Ash", "Stone", "Sage", "Olive Light", "Khaki", "Taupe",
+    "Light Green", "Mint Green", "Pistachio", "Lime Light", "Chartreuse", "Jade Light", "Emerald Light", "Sea Green", "Celery", "Pale Green",
+    "Light Purple", "Orchid", "Violet Light", "Plum Light", "Mauve", "Heather", "Wisteria", "Thistle", "Lavender Light", "Periwinkle Purple",
+    "Floral", "Star", "Moon", "Cloud", "Rainbow", "Pastel", "Multi Light", "Pattern Light", "Polka Dot Light", "Striped Light"
+  ]
+
+  const darkColors = [
+    "Black", "Navy", "Dark Blue", "Royal Blue", "Midnight Blue", "Indigo", "Cobalt", "Sapphire", "Teal", "Dark Teal",
+    "Dark Gray", "Charcoal", "Slate", "Graphite", "Anthracite", "Gunmetal", "Steel", "Iron", "Lead", "Dark Silver",
+    "Brown", "Dark Brown", "Chocolate", "Coffee", "Espresso", "Chestnut", "Walnut", "Mahogany", "Ebony", "Dark Wood",
+    "Dark Green", "Forest Green", "Hunter Green", "Olive Dark", "Army Green", "Pine", "Emerald Dark", "Jade Dark", "Bottle Green", "Moss",
+    "Dark Purple", "Royal Purple", "Violet Dark", "Plum Dark", "Eggplant", "Grape", "Berry", "Wine", "Burgundy", "Maroon",
+    "Dark Red", "Crimson", "Ruby", "Garnet", "Blood Red", "Fire Engine", "Cherry", "Brick", "Rust", "Mahogany Red",
+    "Orange", "Dark Orange", "Burnt Orange", "Terracotta", "Copper", "Bronze", "Rust Orange", "Pumpkin", "Carrot", "Tangerine",
+    "Multi Dark", "Pattern Dark", "Striped Dark", "Polka Dot Dark", "Camouflage", "Leopard", "Zebra", "Tiger", "Snake", "Animal Print"
+  ]
   const sizes = ["0-3m", "3-6m", "6-12m", "12-18m", "2T", "3T", "4T", "5", "6", "7", "8", "10", "12"]
   const ageLabels = ["Newborn", "0-3 months", "3-6 months", "6-12 months", "1-2 years", "2-3 years", "3-4 years", "4-5 years", "5-6 years"]
 
@@ -706,9 +726,16 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                           className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige text-sm"
                         >
                           <option value="">Select color</option>
-                          {colors.map(color => (
-                            <option key={color} value={color}>{color}</option>
-                          ))}
+                          <optgroup label="🌞 Light Colors">
+                            {lightColors.map(color => (
+                              <option key={color} value={color}>{color}</option>
+                            ))}
+                          </optgroup>
+                          <optgroup label="🌙 Dark Colors">
+                            {darkColors.map(color => (
+                              <option key={color} value={color}>{color}</option>
+                            ))}
+                          </optgroup>
                         </select>
                       </div>
 
