@@ -1,0 +1,585 @@
+"use client"
+
+import { useState, useEffect, useCallback, Suspense } from "react"
+import Link from "next/link"
+import { useSearchParams } from "next/navigation"
+import { Search, Filter, Grid, List, Heart, Star, ShoppingCart } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { API_BASE_URL } from "@/config/api"
+import { normalizeImageUrl } from "@/lib/image-url"
+
+interface Product {
+  id: number
+  name: string
+  slug: string
+  description: string
+  status: 'draft' | 'active' | 'archived'
+  base_price: number | null
+  brand: string | null
+  gender: 'boy' | 'girl' | 'unisex'
+  is_featured: boolean
+  category_id: number
+  category?: {
+    id: number
+    name: string
+    slug: string
+  }
+  primary_image_url?: string | null
+  image_url?: string | null
+  variants?: {
+    id: number
+    product_id: number
+    age_label: string
+    quantity_on_hand: number
+    available_quantity: number
+    is_active: boolean
+    sku?: string | null
+    quantity_reserved?: number
+    images_count?: number
+    stock_movements_count: number
+    created_at: string
+    updated_at: string
+  }[]
+  images?: {
+    id: number
+    image_url: string
+    is_primary: boolean
+  }[]
+  created_at: string
+  updated_at: string
+}
+
+interface Category {
+  id: number
+  name: string
+  slug: string
+}
+
+function ProductsPageContent() {
+  const searchParams = useSearchParams()
+  const categoryIdFromUrl = searchParams.get("category_id") ?? ""
+  const genderFromUrl = searchParams.get("gender") ?? ""
+  const [products, setProducts] = useState<Product[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+  
+  // Search and filters
+  const [searchTerm, setSearchTerm] = useState("")
+  const [categoryOverride, setCategoryOverride] = useState<string | null>(null)
+  const [genderOverride, setGenderOverride] = useState<string | null>(null)
+  const [sortBy, setSortBy] = useState("name")
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
+  const selectedCategory = categoryOverride ?? categoryIdFromUrl
+  const selectedGender = genderOverride ?? genderFromUrl
+  
+  // Pagination
+  const [pagination, setPagination] = useState({
+    current_page: 1,
+    last_page: 1,
+    per_page: 12,
+    total: 0
+  })
+
+  // Fetch categories
+  const fetchCategories = useCallback(async () => {
+    try {
+      const token = localStorage.getItem('auth_token')
+      const headers: Record<string, string> = {
+        'Accept': 'application/json'
+      }
+      
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`
+      }
+
+      const response = await fetch(`${API_BASE_URL}/api/admin/categories?per_page=50`, {
+        headers
+      })
+      
+      if (response.ok) {
+        const data = await response.json()
+        setCategories(data.data || [])
+      } else {
+        console.log('Categories endpoint not available, using empty list')
+      }
+    } catch (error) {
+      console.error('Error fetching categories:', error)
+    }
+  }, [])
+
+  // Fetch products
+  const fetchProducts = useCallback(async (page = 1) => {
+    setLoading(true)
+    setError("")
+    
+    try {
+      const token = localStorage.getItem('auth_token')
+      const headers: Record<string, string> = {
+        'Accept': 'application/json'
+      }
+      
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`
+      }
+
+      const searchParams = new URLSearchParams({
+        per_page: pagination.per_page.toString(),
+        page: page.toString(),
+        include: 'images' // Include product images
+      })
+      
+      if (searchTerm.trim()) {
+        searchParams.append('search', searchTerm.trim())
+      }
+      
+      if (selectedCategory) {
+        searchParams.append('category_id', selectedCategory)
+      }
+      
+      if (selectedGender) {
+        searchParams.append('gender', selectedGender)
+      }
+
+      console.log('🔍 Fetching products for users:', searchParams.toString())
+
+      const response = await fetch(`${API_BASE_URL}/api/admin/products?${searchParams}`, {
+        headers
+      })
+      
+      // Log the full URL for debugging
+      console.log('🌐 Full API URL:', `${API_BASE_URL}/api/admin/products?${searchParams}`)
+      
+      if (!response.ok) {
+        if (response.status === 401) {
+          // Unauthorized - show message about login required
+          setError('Please login to view products.')
+        } else if (response.status === 404) {
+          // Endpoint not found - show error message
+          console.error('❌ Products endpoint not found:', response.status)
+          setError('Products endpoint not available. Please check API configuration.')
+        } else {
+          console.error('❌ Admin endpoint failed:', response.status, response.statusText)
+          const errorText = await response.text().catch(() => 'Unknown error')
+          console.error('❌ Error response:', errorText)
+          setError(`Failed to load products. Server error: ${response.status}`)
+        }
+      }
+
+      const data = await response.json()
+      const meta = data.meta || data
+      console.log('✅ Products fetched successfully:', data)
+
+      setProducts(data.data || [])
+      setPagination({
+        current_page: meta.current_page || 1,
+        last_page: meta.last_page || 1,
+        per_page: meta.per_page || pagination.per_page,
+        total: meta.total || 0
+      })
+
+    } catch (error) {
+      console.error('❌ Error fetching products:', error)
+      setError('Failed to load products. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }, [searchTerm, selectedCategory, selectedGender, pagination.per_page])
+
+  // Initial load
+  useEffect(() => {
+    fetchCategories()
+    fetchProducts(1)
+  }, [fetchCategories, fetchProducts])
+
+  // Sort products
+  const sortedProducts = [...products].sort((a, b) => {
+    switch (sortBy) {
+      case "name":
+        return a.name.localeCompare(b.name)
+      case "price_low":
+        return (a.base_price || 0) - (b.base_price || 0)
+      case "price_high":
+        return (b.base_price || 0) - (a.base_price || 0)
+      case "newest":
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      default:
+        return 0
+    }
+  })
+
+  const handlePageChange = (page: number) => {
+    fetchProducts(page)
+  }
+
+  const formatPrice = (price: number | string | null) => {
+    if (!price) return "السعر غير متاح"
+    const numPrice = typeof price === 'string' ? parseFloat(price) : price
+    if (isNaN(numPrice)) return "السعر غير متاح"
+    return `$${numPrice.toFixed(2)}`
+  }
+
+  const getLowestPrice = (product: Product) => {
+    return product.base_price
+  }
+
+  const getProductImageUrl = (product: Product) => {
+    return normalizeImageUrl(
+      product.primary_image_url ||
+      product.image_url ||
+      product.images?.find(img => img.is_primary)?.image_url ||
+      product.images?.[0]?.image_url
+    )
+  }
+
+  if (loading && products.length === 0) {
+    return (
+      <div className="min-h-screen bg-warm-white py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-soft-beige mx-auto mb-4"></div>
+            <p className="text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>جاري تحميل المنتجات...</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-warm-white">
+      {/* Header */}
+      <div className="bg-cream border-b border-border">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="text-center space-y-4">
+            <h1 className="text-3xl md:text-4xl font-light text-charcoal" style={{ fontFamily: 'var(--font-cairo)' }}>كل المنتجات</h1>
+            <p className="text-stone max-w-2xl mx-auto" style={{ fontFamily: 'var(--font-cairo)' }}>
+              اكتشف مجموعتنا الكاملة من ملابس الأطفال الفاخرة
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Filters and Search */}
+        <div className="bg-warm-white rounded-2xl border border-border p-6 mb-8">
+          <div className="flex flex-col lg:flex-row gap-4">
+            {/* Search */}
+            <div className="flex-1">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-stone" />
+                <input
+                  type="text"
+                  placeholder="البحث عن المنتجات..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
+                />
+              </div>
+            </div>
+
+            {/* Filters */}
+            <div className="flex flex-wrap gap-3">
+              <select
+                value={selectedCategory}
+                onChange={(e) => setCategoryOverride(e.target.value)}
+                className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
+              >
+                <option value="">كل الفئات</option>
+                {categories.map(category => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={selectedGender}
+                onChange={(e) => setGenderOverride(e.target.value)}
+                className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
+              >
+                <option value="">كل الجنس</option>
+                <option value="boy">أولاد</option>
+                <option value="girl">بنات</option>
+                <option value="unisex">للجنسين</option>
+              </select>
+
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
+              >
+                <option value="name">ترتيب حسب الاسم</option>
+                <option value="price_low">السعر: من الأقل إلى الأعلى</option>
+                <option value="price_high">السعر: من الأعلى إلى الأقل</option>
+                <option value="newest">الأحدث أولاً</option>
+              </select>
+
+              {/* View Mode Toggle */}
+              <div className="flex border border-border rounded-lg">
+                <button
+                  onClick={() => setViewMode("grid")}
+                  className={`p-2 ${viewMode === "grid" ? "bg-soft-beige text-charcoal" : "text-stone"}`}
+                >
+                  <Grid className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={() => setViewMode("list")}
+                  className={`p-2 ${viewMode === "list" ? "bg-soft-beige text-charcoal" : "text-stone"}`}
+                >
+                  <List className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Error Message */}
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-8">
+            {error}
+          </div>
+        )}
+
+        {/* Products Count */}
+        <div className="flex justify-between items-center mb-6">
+          <p className="text-stone">
+            {pagination.total} منتج تم العثور عليه
+          </p>
+        </div>
+
+        {/* Products Display */}
+        {products.length === 0 && !loading ? (
+          <div className="text-center py-20">
+            <div className="text-stone mb-4">
+              <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Search className="h-8 w-8 text-gray-400" />
+              </div>
+              <h3 className="text-xl font-medium text-charcoal mb-2" style={{ fontFamily: 'var(--font-cairo)' }}>لم يتم العثور على منتجات</h3>
+              <p style={{ fontFamily: 'var(--font-cairo)' }}>حاول تعديل البحث أو الفلاتر</p>
+            </div>
+          </div>
+        ) : (
+          <>
+            {viewMode === "grid" ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+                {sortedProducts.map((product) => {
+                  const lowestPrice = getLowestPrice(product)
+                  const primaryImage = getProductImageUrl(product)
+                  
+                  return (
+                    <Link key={product.id} href={`/product/${product.id}`} className="group block">
+                      <div className="bg-warm-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300">
+                        {/* Product Image */}
+                        <div className="aspect-[3/4] bg-gradient-to-br from-soft-beige/20 to-stone/20 relative">
+                          {primaryImage ? (
+                            <img
+                              src={primaryImage}
+                              alt={product.name}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iI2Y3ZjdmNyIvPgogIDx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjOTk5IiBmb250LXNpemU9IjE4Ij5ObyBJbWFnZTwvdGV4dD4KPC9zdmc+'
+                              }}
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <span className="text-stone text-lg" style={{ fontFamily: 'var(--font-cairo)' }}>لا توجد صورة</span>
+                            </div>
+                          )}
+                          
+                          {/* Featured Badge */}
+                          {product.is_featured && (
+                            <div className="absolute top-4 left-4 bg-soft-beige text-charcoal px-3 py-1 rounded-full text-xs font-medium">
+                              مميز
+                            </div>
+                          )}
+                          
+                          {/* Quick Actions */}
+                          <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                            <div className="flex flex-col gap-2">
+                              <Button variant="ghost" size="icon" className="bg-warm-white/90 backdrop-blur-sm">
+                                <Heart className="h-4 w-4" />
+                              </Button>
+                              <Button variant="ghost" size="icon" className="bg-warm-white/90 backdrop-blur-sm">
+                                <ShoppingCart className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        {/* Product Info */}
+                        <div className="p-4">
+                          <div className="mb-2">
+                            <span className="text-xs text-stone uppercase tracking-wide" style={{ fontFamily: 'var(--font-cairo)' }}>
+                              {product.category?.name || 'غير مصنف'}
+                            </span>
+                          </div>
+                          
+                          <h3 className="font-medium text-charcoal mb-2 group-hover:text-soft-beige transition-colors line-clamp-2">
+                            {product.name}
+                          </h3>
+                          
+                          {product.brand && (
+                            <p className="text-sm text-stone mb-2">{product.brand}</p>
+                          )}
+                          
+                          <div className="flex items-center space-x-1 mb-2">
+                            {[...Array(5)].map((_, i) => (
+                              <Star key={i} className="h-3 w-3 fill-accent-gold text-accent-gold" />
+                            ))}
+                            <span className="text-xs text-stone ml-1">4.8</span>
+                          </div>
+                          
+                          <div className="flex items-center justify-between">
+                            <span className="text-lg font-medium text-charcoal">
+                              {formatPrice(lowestPrice)}
+                            </span>
+                            {product.variants && product.variants.length > 0 && (
+                              <span className="text-xs text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>
+                                {product.variants.length} متغيرات
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </Link>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="space-y-4 mb-8">
+                {sortedProducts.map((product) => {
+                  const lowestPrice = getLowestPrice(product)
+                  const primaryImage = getProductImageUrl(product)
+                  
+                  return (
+                    <Link key={product.id} href={`/product/${product.id}`} className="group block">
+                      <div className="bg-warm-white rounded-2xl border border-border p-6 hover:shadow-lg transition-all duration-300">
+                        <div className="flex flex-col sm:flex-row gap-6">
+                          {/* Product Image */}
+                          <div className="w-full sm:w-32 h-32 sm:h-auto aspect-square sm:aspect-auto flex-shrink-0">
+                            <div className="w-full h-full bg-gradient-to-br from-soft-beige/20 to-stone/20 rounded-lg overflow-hidden">
+                              {primaryImage ? (
+                                <img
+                                  src={primaryImage}
+                                  alt={product.name}
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCIgZmlsbD0iI2Y3ZjdmNyIvPgogIDx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjOTk5IiBmb250LXNpemU9IjE0Ij5ObyBJbWFnZTwvdGV4dD4KPC9zdmc+'
+                                  }}
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center">
+                                  <span className="text-stone text-sm" style={{ fontFamily: 'var(--font-cairo)' }}>لا توجد صورة</span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                          
+                          {/* Product Info */}
+                          <div className="flex-1 space-y-3">
+                            <div>
+                              <span className="text-xs text-stone uppercase tracking-wide">
+                                {product.category?.name || 'غير مصنف'}
+                              </span>
+                              <h3 className="font-medium text-charcoal text-lg group-hover:text-soft-beige transition-colors">
+                                {product.name}
+                              </h3>
+                              {product.brand && (
+                                <p className="text-sm text-stone">{product.brand}</p>
+                              )}
+                            </div>
+                            
+                            <p className="text-stone text-sm line-clamp-2">
+                              {product.description}
+                            </p>
+                            
+                            <div className="flex items-center space-x-4">
+                              <div className="flex items-center space-x-1">
+                                {[...Array(5)].map((_, i) => (
+                                  <Star key={i} className="h-3 w-3 fill-accent-gold text-accent-gold" />
+                                ))}
+                                <span className="text-xs text-stone ml-1">4.8</span>
+                              </div>
+                              
+                              {product.variants && product.variants.length > 0 && (
+                                <span className="text-xs text-stone">
+                                  {product.variants.length} متغيرات
+                                </span>
+                              )}
+                              
+                              <span className="text-xs text-stone capitalize">
+                                {product.gender === 'boy' ? 'أولاد' : product.gender === 'girl' ? 'بنات' : 'للجنسين'}
+                              </span>
+                            </div>
+                            
+                            <div className="flex items-center justify-between">
+                              <span className="text-lg font-medium text-charcoal">
+                                {formatPrice(lowestPrice)}
+                              </span>
+                              
+                              <div className="flex gap-2">
+                                <Button variant="ghost" size="sm">
+                                  <Heart className="h-4 w-4" />
+                                </Button>
+                                <Button variant="ghost" size="sm">
+                                  <ShoppingCart className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </Link>
+                  )
+                })}
+              </div>
+            )}
+
+            {/* Pagination */}
+            {pagination.last_page > 1 && (
+              <div className="flex justify-center space-x-2">
+                <Button
+                  variant="outline"
+                  onClick={() => handlePageChange(pagination.current_page - 1)}
+                  disabled={pagination.current_page === 1}
+                >
+                  السابق
+                </Button>
+                
+                {[...Array(pagination.last_page)].map((_, i) => {
+                  const page = i + 1
+                  return (
+                    <Button
+                      key={page}
+                      variant={page === pagination.current_page ? "default" : "outline"}
+                      onClick={() => handlePageChange(page)}
+                      className="min-w-[40px]"
+                    >
+                      {page}
+                    </Button>
+                  )
+                })}
+                
+                <Button
+                  variant="outline"
+                  onClick={() => handlePageChange(pagination.current_page + 1)}
+                  disabled={pagination.current_page === pagination.last_page}
+                >
+                  التالي
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default function ProductsPage() {
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <ProductsPageContent />
+    </Suspense>
+  )
+}
