@@ -9,7 +9,8 @@ import { X, Plus, Trash2, Package, DollarSign, User, Phone, MapPin, FileText } f
 import { API_BASE_URL } from "@/config/api"
 
 interface OrderItem {
-  variant_id: number
+  product_id: number
+  age_label: string
   quantity: number
   product_name?: string
   variant_name?: string
@@ -73,31 +74,35 @@ export function OrderModal({ isOpen, onClose, onOrderCreated }: OrderModalProps)
   }
 
   const addToCart = (variant: any) => {
-    const existingItem = cartItems.find(item => item.variant_id === variant.id)
+    const productId = Number(variant.product_id || variant.product?.id)
+    const ageLabel = variant.age_label || ''
+    const itemPrice = Number(variant.product?.base_price ?? variant.base_price ?? 0)
+    const existingItem = cartItems.find(item => item.product_id === productId && item.age_label === ageLabel)
     
     if (existingItem) {
-      updateCartItemQuantity(variant.id, existingItem.quantity + 1)
+      updateCartItemQuantity(productId, ageLabel, existingItem.quantity + 1)
     } else {
       const newItem: OrderItem = {
-        variant_id: variant.id,
+        product_id: productId,
+        age_label: ageLabel,
         quantity: 1,
         product_name: variant.product?.name || 'Unknown Product',
-        variant_name: `${variant.color_name} / ${variant.size_name} / ${variant.age_label}`,
-        unit_price: parseFloat(variant.price || '0'),
-        line_total: parseFloat(variant.price || '0')
+        variant_name: ageLabel,
+        unit_price: itemPrice,
+        line_total: itemPrice
       }
       setCartItems([...cartItems, newItem])
     }
   }
 
-  const updateCartItemQuantity = (variantId: number, quantity: number) => {
+  const updateCartItemQuantity = (productId: number, ageLabel: string, quantity: number) => {
     if (quantity <= 0) {
-      removeFromCart(variantId)
+      removeFromCart(productId, ageLabel)
       return
     }
 
     setCartItems(cartItems.map(item => {
-      if (item.variant_id === variantId) {
+      if (item.product_id === productId && item.age_label === ageLabel) {
         const newLineTotal = (item.unit_price || 0) * quantity
         return { ...item, quantity, line_total: newLineTotal }
       }
@@ -105,8 +110,8 @@ export function OrderModal({ isOpen, onClose, onOrderCreated }: OrderModalProps)
     }))
   }
 
-  const removeFromCart = (variantId: number) => {
-    setCartItems(cartItems.filter(item => item.variant_id !== variantId))
+  const removeFromCart = (productId: number, ageLabel: string) => {
+    setCartItems(cartItems.filter(item => !(item.product_id === productId && item.age_label === ageLabel)))
   }
 
   const calculateSubtotal = () => {
@@ -176,7 +181,8 @@ export function OrderModal({ isOpen, onClose, onOrderCreated }: OrderModalProps)
         city: city,
         notes: notes,
         items: cartItems.map(item => ({
-          variant_id: item.variant_id,
+          product_id: item.product_id,
+          age_label: item.age_label,
           quantity: item.quantity
         }))
       }
@@ -243,7 +249,8 @@ export function OrderModal({ isOpen, onClose, onOrderCreated }: OrderModalProps)
 
   const filteredVariants = availableVariants.filter(variant =>
     variant.product?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    variant.sku?.toLowerCase().includes(searchTerm.toLowerCase())
+    variant.sku?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    variant.age_label?.toLowerCase().includes(searchTerm.toLowerCase())
   )
 
   if (!isOpen) return null
@@ -396,12 +403,12 @@ export function OrderModal({ isOpen, onClose, onOrderCreated }: OrderModalProps)
                           <div className="flex-1">
                             <p className="font-medium">{variant.product?.name}</p>
                             <p className="text-sm text-gray-600">
-                              {variant.color_name} / {variant.size_name} / {variant.age_label}
+                              {variant.age_label}
                             </p>
                             <p className="text-sm text-gray-500">SKU: {variant.sku}</p>
                           </div>
                           <div className="flex items-center space-x-2">
-                            <span className="font-medium">${variant.price}</span>
+                            <span className="font-medium">${Number(variant.product?.base_price ?? variant.base_price ?? 0).toFixed(2)}</span>
                             <Button
                               size="sm"
                               onClick={() => addToCart(variant)}
@@ -423,7 +430,7 @@ export function OrderModal({ isOpen, onClose, onOrderCreated }: OrderModalProps)
                     ) : (
                       <div className="space-y-2">
                         {cartItems.map((item) => (
-                          <div key={item.variant_id} className="flex items-center justify-between p-3 border rounded">
+                          <div key={`${item.product_id}:${item.age_label}`} className="flex items-center justify-between p-3 border rounded">
                             <div className="flex-1">
                               <p className="font-medium">{item.product_name}</p>
                               <p className="text-sm text-gray-600">{item.variant_name}</p>
@@ -433,7 +440,7 @@ export function OrderModal({ isOpen, onClose, onOrderCreated }: OrderModalProps)
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  onClick={() => updateCartItemQuantity(item.variant_id, item.quantity - 1)}
+                                  onClick={() => updateCartItemQuantity(item.product_id, item.age_label, item.quantity - 1)}
                                 >
                                   -
                                 </Button>
@@ -441,7 +448,7 @@ export function OrderModal({ isOpen, onClose, onOrderCreated }: OrderModalProps)
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  onClick={() => updateCartItemQuantity(item.variant_id, item.quantity + 1)}
+                                  onClick={() => updateCartItemQuantity(item.product_id, item.age_label, item.quantity + 1)}
                                 >
                                   +
                                 </Button>
@@ -452,7 +459,7 @@ export function OrderModal({ isOpen, onClose, onOrderCreated }: OrderModalProps)
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                onClick={() => removeFromCart(item.variant_id)}
+                                onClick={() => removeFromCart(item.product_id, item.age_label)}
                               >
                                 <Trash2 className="h-4 w-4 text-red-500" />
                               </Button>
@@ -491,7 +498,7 @@ export function OrderModal({ isOpen, onClose, onOrderCreated }: OrderModalProps)
                     </h4>
                     <div className="space-y-2">
                       {cartItems.map((item) => (
-                        <div key={item.variant_id} className="flex justify-between text-sm">
+                        <div key={`${item.product_id}:${item.age_label}`} className="flex justify-between text-sm">
                           <div>
                             <p className="font-medium">{item.product_name}</p>
                             <p className="text-gray-600">{item.variant_name} x {item.quantity}</p>

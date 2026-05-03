@@ -66,16 +66,14 @@ interface Product {
   variants?: {
     id: number
     product_id: number
-    sku: string
-    color_name: string
-    size_name: string
     age_label: string
-    price: number
-    compare_price: number | null
+    sku?: string | null
+    price?: number
+    compare_price?: number | null
     cost?: number
     weight?: number
     quantity_on_hand: number
-    quantity_reserved: number
+    quantity_reserved?: number
     available_quantity: number
     is_active: boolean
     image?: string
@@ -112,13 +110,11 @@ interface OrderCountsSummary {
 
 interface ProductSalesVariant {
   id: number
-  sku: string
-  color_name: string
-  size_name: string
+  sku?: string | null
   age_label: string
-  price: string
+  price?: string
   quantity_on_hand: number
-  quantity_reserved: number
+  quantity_reserved?: number
   available_quantity: number
   total_sold: number
 }
@@ -1496,7 +1492,7 @@ export default function AdminDashboard() {
                                     <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                                       <div>
                                         <h5 className="text-sm font-semibold text-charcoal">
-                                          {variant.color_name} / {variant.size_name}
+                                          {variant.age_label}
                                         </h5>
                                         <p className="mt-1 text-xs text-stone">Age: {variant.age_label}</p>
                                         <p className="mt-1 text-xs text-stone">SKU: {variant.sku}</p>
@@ -1505,7 +1501,7 @@ export default function AdminDashboard() {
                                       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
                                         <div className="rounded-2xl bg-cream/40 px-3 py-2">
                                           <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Price</p>
-                                          <p className="mt-1 text-sm font-semibold text-charcoal">{formatCurrency(variant.price)}</p>
+                                          <p className="mt-1 text-sm font-semibold text-charcoal">{formatCurrency(product.base_price)}</p>
                                         </div>
                                         <div className="rounded-2xl bg-cream/40 px-3 py-2">
                                           <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">On Hand</p>
@@ -1513,7 +1509,7 @@ export default function AdminDashboard() {
                                         </div>
                                         <div className="rounded-2xl bg-cream/40 px-3 py-2">
                                           <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Reserved</p>
-                                          <p className="mt-1 text-sm font-semibold text-charcoal">{variant.quantity_reserved}</p>
+                                          <p className="mt-1 text-sm font-semibold text-charcoal">{variant.quantity_reserved || 0}</p>
                                         </div>
                                         <div className="rounded-2xl bg-cream/40 px-3 py-2">
                                           <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Available</p>
@@ -1784,7 +1780,7 @@ export default function AdminDashboard() {
                                   <>
                                     {product.variants.slice(0, 2).map((variant, idx) => (
                                       <div key={idx} className="text-xs">
-                                        <span className="text-stone">{variant.color_name} / {variant.size_name}</span>
+                                        <span className="text-stone">{variant.age_label}</span>
                                         <span className={`ml-2 ${
                                           variant.available_quantity === 0 
                                             ? 'text-red-600' : 
@@ -2262,13 +2258,13 @@ export default function AdminDashboard() {
                                 {variant.image ? (
                                   <img
                                     src={variant.image}
-                                    alt={`${variant.color_name} ${variant.size_name}`}
+                                    alt={`${selectedProductForDetails.name} - ${variant.age_label}`}
                                     className="w-16 h-16 object-cover rounded-lg border border-gray-200"
                                   />
                                 ) : variant.images && variant.images.length > 0 ? (
                                   <img
                                     src={variant.images.find((img: any) => img.is_primary)?.url || variant.images[0].url}
-                                    alt={variant.images.find((img: any) => img.is_primary)?.alt_text || variant.images[0].alt_text || `${variant.color_name} ${variant.size_name}`}
+                                    alt={variant.images.find((img: any) => img.is_primary)?.alt_text || variant.images[0].alt_text || `${selectedProductForDetails.name} - ${variant.age_label}`}
                                     className="w-16 h-16 object-cover rounded-lg border border-gray-200"
                                   />
                                 ) : (
@@ -2285,7 +2281,7 @@ export default function AdminDashboard() {
                                 <div className="flex justify-between items-start">
                                   <div className="flex items-center space-x-3">
                                     <div>
-                                      <p className="font-medium text-gray-900">{variant.color_name} - {variant.size_name}</p>
+                                      <p className="font-medium text-gray-900">{variant.age_label}</p>
                                       <p className="text-sm text-gray-600">Age: {variant.age_label}</p>
                                       <p className="text-sm text-gray-600">SKU: {variant.sku}</p>
                                     </div>
@@ -2296,7 +2292,7 @@ export default function AdminDashboard() {
                                     )}
                                   </div>
                                   <div className="text-right">
-                                    <p className={`font-semibold ${variant.is_active ? 'text-gray-900' : 'text-gray-600'}`}>${Number(variant.price).toFixed(2)}</p>
+                                    <p className={`font-semibold ${variant.is_active ? 'text-gray-900' : 'text-gray-600'}`}>{formatCurrency(selectedProductForDetails.base_price)}</p>
                                     <p className={`text-sm ${variant.is_active ? 'text-gray-600' : 'text-gray-500'}`}>Stock: {variant.available_quantity}</p>
                                     <p className={`text-xs font-medium ${variant.is_active ? 'text-green-600' : 'text-red-600'}`}>
                                       {variant.is_active ? 'Active' : 'Inactive'}

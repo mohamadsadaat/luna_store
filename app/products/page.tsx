@@ -42,7 +42,11 @@ interface Product {
   }[]
   images?: {
     id: number
-    image_url: string
+    path?: string
+    url?: string | null
+    image_url?: string | null
+    alt_text?: string | null
+    sort_order?: number
     is_primary: boolean
   }[]
   created_at: string
@@ -170,7 +174,42 @@ function ProductsPageContent() {
       const meta = data.meta || data
       console.log('✅ Products fetched successfully:', data)
 
-      setProducts(data.data || [])
+      const fetchedProducts = data.data || []
+      const productsWithVariants = await Promise.all(
+        fetchedProducts.map(async (product: Product) => {
+          try {
+            const variantResponse = await fetch(`${API_BASE_URL}/api/admin/products/${product.id}/with-variants`, {
+              headers
+            })
+
+            if (!variantResponse.ok) {
+              return product
+            }
+
+            const variantPayload = await variantResponse.json() as {
+              product?: Partial<Product>
+              data?: Partial<Product>
+              variants?: Product["variants"]
+              images?: Product["images"]
+              primary_image_url?: string | null
+            }
+            const productWithVariants = variantPayload.product || variantPayload.data || variantPayload
+
+            return {
+              ...product,
+              ...productWithVariants,
+              variants: productWithVariants.variants || product.variants || [],
+              images: productWithVariants.images || product.images,
+              primary_image_url: productWithVariants.primary_image_url || product.primary_image_url
+            }
+          } catch (error) {
+            console.warn(`⚠ Could not fetch ages for product ${product.id}:`, error)
+            return product
+          }
+        })
+      )
+
+      setProducts(productsWithVariants)
       setPagination({
         current_page: meta.current_page || 1,
         last_page: meta.last_page || 1,
@@ -227,9 +266,20 @@ function ProductsPageContent() {
     return normalizeImageUrl(
       product.primary_image_url ||
       product.image_url ||
+      product.images?.find(img => img.is_primary)?.url ||
       product.images?.find(img => img.is_primary)?.image_url ||
+      product.images?.[0]?.url ||
       product.images?.[0]?.image_url
     )
+  }
+
+  const getAvailableAgeLabels = (product: Product) => {
+    const ageLabels = product.variants
+      ?.filter(variant => variant.is_active && variant.available_quantity > 0)
+      .map(variant => variant.age_label)
+      .filter(Boolean) || []
+
+    return Array.from(new Set(ageLabels))
   }
 
   if (loading && products.length === 0) {
@@ -365,6 +415,7 @@ function ProductsPageContent() {
                 {sortedProducts.map((product) => {
                   const lowestPrice = getLowestPrice(product)
                   const primaryImage = getProductImageUrl(product)
+                  const ageLabels = getAvailableAgeLabels(product)
                   
                   return (
                     <Link key={product.id} href={`/product/${product.id}`} className="group block">
@@ -428,14 +479,32 @@ function ProductsPageContent() {
                             ))}
                             <span className="text-xs text-stone ml-1">4.8</span>
                           </div>
+
+                          {ageLabels.length > 0 && (
+                            <div className="mb-3 flex flex-wrap gap-1.5">
+                              {ageLabels.slice(0, 4).map(ageLabel => (
+                                <span
+                                  key={ageLabel}
+                                  className="rounded-full border border-soft-beige/60 bg-soft-beige/10 px-2 py-1 text-xs text-charcoal"
+                                >
+                                  {ageLabel}
+                                </span>
+                              ))}
+                              {ageLabels.length > 4 && (
+                                <span className="rounded-full border border-border px-2 py-1 text-xs text-stone">
+                                  +{ageLabels.length - 4}
+                                </span>
+                              )}
+                            </div>
+                          )}
                           
                           <div className="flex items-center justify-between">
                             <span className="text-lg font-medium text-charcoal">
                               {formatPrice(lowestPrice)}
                             </span>
-                            {product.variants && product.variants.length > 0 && (
+                            {ageLabels.length > 0 && (
                               <span className="text-xs text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>
-                                {product.variants.length} متغيرات
+                                أعمار متوفرة
                               </span>
                             )}
                           </div>
@@ -450,6 +519,7 @@ function ProductsPageContent() {
                 {sortedProducts.map((product) => {
                   const lowestPrice = getLowestPrice(product)
                   const primaryImage = getProductImageUrl(product)
+                  const ageLabels = getAvailableAgeLabels(product)
                   
                   return (
                     <Link key={product.id} href={`/product/${product.id}`} className="group block">
@@ -492,6 +562,24 @@ function ProductsPageContent() {
                             <p className="text-stone text-sm line-clamp-2">
                               {product.description}
                             </p>
+
+                            {ageLabels.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5">
+                                {ageLabels.slice(0, 6).map(ageLabel => (
+                                  <span
+                                    key={ageLabel}
+                                    className="rounded-full border border-soft-beige/60 bg-soft-beige/10 px-2 py-1 text-xs text-charcoal"
+                                  >
+                                    {ageLabel}
+                                  </span>
+                                ))}
+                                {ageLabels.length > 6 && (
+                                  <span className="rounded-full border border-border px-2 py-1 text-xs text-stone">
+                                    +{ageLabels.length - 6}
+                                  </span>
+                                )}
+                              </div>
+                            )}
                             
                             <div className="flex items-center space-x-4">
                               <div className="flex items-center space-x-1">
@@ -501,9 +589,9 @@ function ProductsPageContent() {
                                 <span className="text-xs text-stone ml-1">4.8</span>
                               </div>
                               
-                              {product.variants && product.variants.length > 0 && (
+                              {ageLabels.length > 0 && (
                                 <span className="text-xs text-stone">
-                                  {product.variants.length} متغيرات
+                                  أعمار متوفرة
                                 </span>
                               )}
                               

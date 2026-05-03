@@ -47,7 +47,7 @@ export function StockMovementsDrawer({
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">Inventory History</p>
               <h3 className="mt-1 text-2xl font-semibold tracking-tight text-charcoal">Stock movements</h3>
               <p className="mt-2 text-sm text-stone">
-                {variant.product?.name || `Product #${variant.product_id}`} / {variant.sku}
+                {variant.product?.name || `Product #${variant.product_id}`} / {variant.age_label}
               </p>
             </div>
             <Button variant="ghost" size="icon" onClick={onClose}>
@@ -75,7 +75,7 @@ export function StockMovementsDrawer({
             </div>
             <div className="rounded-2xl border border-border bg-cream/40 px-4 py-3">
               <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Reserved</p>
-              <p className="mt-1 text-xl font-semibold text-charcoal">{variant.quantity_reserved}</p>
+              <p className="mt-1 text-xl font-semibold text-charcoal">{variant.quantity_reserved || 0}</p>
             </div>
             <div className="rounded-2xl border border-border bg-cream/40 px-4 py-3">
               <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Available</p>

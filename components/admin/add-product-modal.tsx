@@ -23,8 +23,14 @@ interface ProductForm {
 
 interface Variant {
   id: string
+  sku?: string
+  color_name?: string
+  size_name?: string
   age_label: string
+  price?: number
+  compare_price?: number
   quantity_on_hand: number
+  quantity_reserved?: number
   is_active: boolean
 }
 
@@ -33,6 +39,8 @@ interface ProductImage {
   alt_text: string
   sort_order: number
   is_primary: boolean
+  is_general: boolean
+  variant_id: string
   preview: string
 }
 
@@ -308,7 +316,6 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
       if (!token) return
 
       console.log('📸 Starting image upload for product:', productId)
-      console.log('📋 Available variants:', variants.map(v => ({ id: v.id, color: v.color_name, size: v.size_name })))
       console.log('📊 Images to upload:', productImages.length)
 
       for (let i = 0; i < productImages.length; i++) {
@@ -319,7 +326,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
         formData.append('image', image.file)
         
         // Handle variant_id exactly like backend test
-        if (!image.is_general && image.variant_id) {
+        if (false && !image.is_general && image.variant_id) {
           // Check if variant has a valid database ID (not a timestamp)
           const variantId = parseInt(image.variant_id.toString())
           if (isNaN(variantId) || variantId > 9999999999) { // Check if it's a timestamp
@@ -332,13 +339,13 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
           console.log(`📸 Uploading variant image ${i + 1}/${productImages.length}: ${image.file.name} -> variant ${image.variant_id}`)
         } else {
           // General image - send empty string for variant_id
-          formData.append('variant_id', '')
           console.log(`📸 Uploading general image ${i + 1}/${productImages.length}: ${image.file.name}`)
         }
         
         // Add other required fields
         formData.append('alt_text', image.alt_text || `Image ${i + 1}`)
         formData.append('is_primary', image.is_primary ? 'true' : 'false')
+        formData.append('sort_order', image.sort_order.toString())
         
         try {
           const response = await fetch(`${API_BASE_URL}/api/admin/products/${productId}/images`, {
@@ -380,14 +387,8 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
   const addVariant = () => {
     const newVariant: Variant = {
       id: Date.now().toString(),
-      sku: "",
-      color_name: "",
-      size_name: "",
       age_label: "",
-      price: 0,
-      compare_price: 0,
       quantity_on_hand: 0,
-      quantity_reserved: 0,
       is_active: true
     }
     setVariants([...variants, newVariant])
@@ -420,7 +421,8 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
           alt_text: "",
           sort_order: currentImageCount + fileIndex + 1,
           is_primary: isFirstImage,
-          is_general: isFirstImage, // First image is general, others are variant images
+          is_general: true,
+          variant_id: "",
           preview: event.target?.result as string
         }
         setProductImages(prev => [...prev, newImage])
@@ -454,14 +456,8 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
     })
     setVariants([{
       id: "1",
-      sku: "",
-      color_name: "",
-      size_name: "",
       age_label: "",
-      price: 0,
-      compare_price: 0,
       quantity_on_hand: 0,
-      quantity_reserved: 0,
       is_active: true
     }])
     setProductImages([])
@@ -698,7 +694,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
+                      <div className="hidden">
                         <label className="block text-sm font-medium text-charcoal mb-2">Color</label>
                         <select
                           value={variant.color_name}
@@ -719,7 +715,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                         </select>
                       </div>
 
-                      <div>
+                      <div className="hidden">
                         <label className="block text-sm font-medium text-charcoal mb-2">Size</label>
                         <select
                           value={variant.size_name}
@@ -747,7 +743,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                         </select>
                       </div>
 
-                      <div>
+                      <div className="hidden">
                         <label className="block text-sm font-medium text-charcoal mb-2">Price</label>
                         <input
                           type="number"
@@ -759,7 +755,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                         />
                       </div>
 
-                      <div>
+                      <div className="hidden">
                         <label className="block text-sm font-medium text-charcoal mb-2">Compare Price</label>
                         <input
                           type="number"
@@ -782,7 +778,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                         />
                       </div>
 
-                      <div>
+                      <div className="hidden">
                         <label className="block text-sm font-medium text-charcoal mb-2">Quantity Reserved</label>
                         <input
                           type="number"
@@ -832,8 +828,8 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                   <p className="text-charcoal font-medium mb-2">Upload Product Images</p>
                   <p className="text-stone text-sm mb-2">Click to browse or drag and drop</p>
                   <div className="text-xs text-stone space-y-1">
-                    <p>• First image will be set as <span className="font-semibold text-blue-600">General Product Image</span></p>
-                    <p>• Subsequent images will be set as <span className="font-semibold text-purple-600">Variant Images</span></p>
+                    <p>• Images are stored on the product</p>
+                    <p>• Variants no longer have separate images</p>
                     <p>• PNG, JPG, GIF up to 5MB each</p>
                   </div>
                 </label>
@@ -860,7 +856,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                                 ? 'bg-blue-100 text-blue-800' 
                                 : 'bg-purple-100 text-purple-800'
                             }`}>
-                              {image.is_general ? 'General Product Image' : 'Variant Image'}
+                              Product Image
                             </span>
                             {image.is_primary && (
                               <span className="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">

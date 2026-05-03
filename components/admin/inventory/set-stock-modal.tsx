@@ -72,9 +72,8 @@ export function SetStockModal({
         <form onSubmit={handleSubmit} className="space-y-5 px-5 py-5 sm:px-6">
           <div className="rounded-2xl border border-border bg-cream/50 px-4 py-3 text-sm text-stone">
             <p className="font-semibold text-charcoal">{variant.product?.name || `Product #${variant.product_id}`}</p>
-            <p className="mt-1">SKU: {variant.sku}</p>
             <p className="mt-1">
-              Reserved: {variant.quantity_reserved} / Available: {variant.available_quantity}
+              Age: {variant.age_label} / Reserved: {variant.quantity_reserved || 0} / Available: {variant.available_quantity}
             </p>
           </div>
 

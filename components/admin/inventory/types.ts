@@ -2,20 +2,17 @@ export interface InventoryProductSummary {
   id: number
   name: string
   slug: string
+  base_price?: string | number | null
 }
 
 export interface InventoryVariant {
   id: number
   product?: InventoryProductSummary | null
   product_id: number
-  sku: string
-  color_name: string
-  size_name: string
+  sku?: string | null
   age_label: string
-  price: string | number
-  compare_price?: string | number | null
   quantity_on_hand: number
-  quantity_reserved: number
+  quantity_reserved?: number
   available_quantity: number
   is_active: boolean
   created_at?: string | null

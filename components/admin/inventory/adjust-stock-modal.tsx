@@ -78,9 +78,8 @@ export function AdjustStockModal({
         <form onSubmit={handleSubmit} className="space-y-5 px-5 py-5 sm:px-6">
           <div className="rounded-2xl border border-border bg-cream/50 px-4 py-3 text-sm text-stone">
             <p className="font-semibold text-charcoal">{variant.product?.name || `Product #${variant.product_id}`}</p>
-            <p className="mt-1">SKU: {variant.sku}</p>
             <p className="mt-1">
-              {variant.color_name} / {variant.size_name} / {variant.age_label}
+              {variant.age_label}
             </p>
             <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
               <div className="rounded-2xl bg-white px-3 py-2">

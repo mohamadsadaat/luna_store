@@ -16,8 +16,6 @@ interface VariantInventoryTableProps {
 
 const LOW_STOCK_THRESHOLD = 5
 
-const formatCurrency = (value: string | number) => `$${Number(value).toFixed(2)}`
-
 const getInventoryState = (availableQuantity: number) => {
   if (availableQuantity <= 0) {
     return {
@@ -62,9 +60,8 @@ export function VariantInventoryTable({
                   <p className="truncate text-lg font-semibold text-charcoal">
                     {variant.product?.name || `Product #${variant.product_id}`}
                   </p>
-                  <p className="mt-1 text-sm text-stone">SKU: {variant.sku}</p>
                   <p className="mt-1 text-sm text-stone">
-                    {variant.color_name} / {variant.size_name} / {variant.age_label}
+                    {variant.age_label}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-2">
@@ -84,8 +81,8 @@ export function VariantInventoryTable({
 
               <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
                 <div className="rounded-2xl bg-white px-3 py-2">
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-stone">Price</p>
-                  <p className="mt-1 font-semibold text-charcoal">{formatCurrency(variant.price)}</p>
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-stone">Age</p>
+                  <p className="mt-1 font-semibold text-charcoal">{variant.age_label}</p>
                 </div>
                 <div className="rounded-2xl bg-white px-3 py-2">
                   <p className="text-[11px] uppercase tracking-[0.16em] text-stone">On Hand</p>
@@ -93,7 +90,7 @@ export function VariantInventoryTable({
                 </div>
                 <div className="rounded-2xl bg-white px-3 py-2">
                   <p className="text-[11px] uppercase tracking-[0.16em] text-stone">Reserved</p>
-                  <p className="mt-1 font-semibold text-charcoal">{variant.quantity_reserved}</p>
+                  <p className="mt-1 font-semibold text-charcoal">{variant.quantity_reserved || 0}</p>
                 </div>
                 <div className="rounded-2xl bg-white px-3 py-2">
                   <p className="text-[11px] uppercase tracking-[0.16em] text-stone">Available</p>
@@ -129,11 +126,7 @@ export function VariantInventoryTable({
           <thead>
             <tr className="border-b border-border">
               <th className="px-4 py-3 text-left text-sm font-medium text-stone">Product</th>
-              <th className="px-4 py-3 text-left text-sm font-medium text-stone">SKU</th>
-              <th className="px-4 py-3 text-left text-sm font-medium text-stone">Color</th>
-              <th className="px-4 py-3 text-left text-sm font-medium text-stone">Size</th>
               <th className="px-4 py-3 text-left text-sm font-medium text-stone">Age</th>
-              <th className="px-4 py-3 text-left text-sm font-medium text-stone">Price</th>
               <th className="px-4 py-3 text-left text-sm font-medium text-stone">On Hand</th>
               <th className="px-4 py-3 text-left text-sm font-medium text-stone">Reserved</th>
               <th className="px-4 py-3 text-left text-sm font-medium text-stone">Available</th>
@@ -156,13 +149,9 @@ export function VariantInventoryTable({
                       <p className="mt-1 text-xs text-stone">ID: {variant.id}</p>
                     </div>
                   </td>
-                  <td className="px-4 py-4 text-sm text-charcoal">{variant.sku}</td>
-                  <td className="px-4 py-4 text-sm text-charcoal">{variant.color_name}</td>
-                  <td className="px-4 py-4 text-sm text-charcoal">{variant.size_name}</td>
                   <td className="px-4 py-4 text-sm text-charcoal">{variant.age_label}</td>
-                  <td className="px-4 py-4 text-sm text-charcoal">{formatCurrency(variant.price)}</td>
                   <td className="px-4 py-4 text-sm text-charcoal">{variant.quantity_on_hand}</td>
-                  <td className="px-4 py-4 text-sm text-charcoal">{variant.quantity_reserved}</td>
+                  <td className="px-4 py-4 text-sm text-charcoal">{variant.quantity_reserved || 0}</td>
                   <td className={cn("px-4 py-4 text-sm font-semibold", stockState.textClassName)}>
                     {variant.available_quantity}
                   </td>

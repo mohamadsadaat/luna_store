@@ -9,13 +9,14 @@ export interface OrderItem {
   }
   variant: {
     id: number
-    sku: string
-    color_name: string
-    size_name: string
     age_label: string
+    sku?: string | null
+    color_name?: string | null
+    size_name?: string | null
   }
   product_id: number
-  variant_id: number
+  variant_id?: number | null
+  age_label?: string
   product_name_snapshot: string
   variant_snapshot: string
   sku_snapshot: string

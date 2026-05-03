@@ -430,7 +430,7 @@ export function InventoryPage() {
                 <Input
                   value={searchTerm}
                   onChange={(event) => setSearchTerm(event.target.value)}
-                  placeholder="Search by product, SKU, color, size..."
+                  placeholder="Search by product or age..."
                   className="pl-10"
                 />
               </div>
