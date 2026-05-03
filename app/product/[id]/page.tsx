@@ -404,7 +404,7 @@ export default function ProductDetailPage() {
                             className={`mt-2 block text-xs ${isAvailable ? 'text-green-600' : 'text-red-600'}`}
                             style={{ fontFamily: 'var(--font-cairo)' }}
                           >
-                            {isAvailable ? `${variant.available_quantity} متوفر` : 'غير متوفر'}
+                            {isAvailable ? `${variant.available_quantity} قطعة متوفرة` : 'غير متوفر'}
                           </span>
                         </button>
                       )
@@ -431,7 +431,7 @@ export default function ProductDetailPage() {
                           style={{ fontFamily: 'var(--font-cairo)' }}
                         >
                           {selectedVariant.is_active && selectedVariant.available_quantity > 0
-                            ? `${selectedVariant.available_quantity} متوفر في المخزون`
+                            ? `${selectedVariant.available_quantity} قطعة متوفرة في المخزون`
                             : 'غير متوفر في المخزون'}
                         </span>
                       </div>

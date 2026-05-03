@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, Suspense } from "react"
 import { useSearchParams } from "next/navigation"
-import { Search, Filter, Grid, List, Heart, Star, ShoppingCart, Minus, Plus, X } from "lucide-react"
+import { Search, Filter, Grid, List, Heart, Star, ShoppingCart, Minus, Plus, X, ChevronLeft, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { API_BASE_URL } from "@/config/api"
 import { normalizeImageUrl } from "@/lib/image-url"
@@ -73,6 +73,7 @@ function ProductsPageContent() {
   const [quickAddProduct, setQuickAddProduct] = useState<Product | null>(null)
   const [quickAddVariant, setQuickAddVariant] = useState<ProductVariant | null>(null)
   const [quickAddQuantity, setQuickAddQuantity] = useState(1)
+  const [productImageIndexes, setProductImageIndexes] = useState<Record<number, number>>({})
   
   // Search and filters
   const [searchTerm, setSearchTerm] = useState("")
@@ -268,27 +269,67 @@ function ProductsPageContent() {
     return product.base_price
   }
 
+  const getProductImageUrls = (product: Product) => {
+    const imageSources = [
+      product.primary_image_url,
+      product.image_url,
+      ...(product.images || []).map(image => image.url || image.image_url)
+    ]
+
+    const normalizedImages = imageSources
+      .map(imageUrl => normalizeImageUrl(imageUrl))
+      .filter((imageUrl): imageUrl is string => Boolean(imageUrl))
+
+    return Array.from(new Set(normalizedImages))
+  }
+
   const getProductImageUrl = (product: Product) => {
-    return normalizeImageUrl(
-      product.primary_image_url ||
-      product.image_url ||
-      product.images?.find(img => img.is_primary)?.url ||
-      product.images?.find(img => img.is_primary)?.image_url ||
-      product.images?.[0]?.url ||
-      product.images?.[0]?.image_url
-    )
+    const images = getProductImageUrls(product)
+    if (images.length === 0) return null
+
+    const selectedIndex = productImageIndexes[product.id] || 0
+
+    return images[selectedIndex % images.length] || null
+  }
+
+  const goToProductImage = (product: Product, direction: 1 | -1) => {
+    const images = getProductImageUrls(product)
+    if (images.length <= 1) return
+
+    setProductImageIndexes(currentIndexes => {
+      const currentIndex = currentIndexes[product.id] || 0
+      const nextIndex = (currentIndex + direction + images.length) % images.length
+
+      return {
+        ...currentIndexes,
+        [product.id]: nextIndex
+      }
+    })
+  }
+
+  const selectProductImage = (product: Product, index: number) => {
+    setProductImageIndexes(currentIndexes => ({
+      ...currentIndexes,
+      [product.id]: index
+    }))
   }
 
   const getAvailableVariants = (product: Product) => {
     return product.variants?.filter(variant => variant.is_active && variant.available_quantity > 0) || []
   }
 
-  const getAvailableAgeLabels = (product: Product) => {
-    const ageLabels = getAvailableVariants(product)
-      .map(variant => variant.age_label)
-      .filter(Boolean)
+  const getAvailableAgeOptions = (product: Product) => {
+    const ageTotals = new Map<string, number>()
 
-    return Array.from(new Set(ageLabels))
+    getAvailableVariants(product).forEach(variant => {
+      const currentQuantity = ageTotals.get(variant.age_label) || 0
+      ageTotals.set(variant.age_label, currentQuantity + variant.available_quantity)
+    })
+
+    return Array.from(ageTotals.entries()).map(([ageLabel, availableQuantity]) => ({
+      ageLabel,
+      availableQuantity
+    }))
   }
 
   const openQuickAdd = (product: Product) => {
@@ -467,17 +508,19 @@ function ProductsPageContent() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
                 {sortedProducts.map((product) => {
                   const lowestPrice = getLowestPrice(product)
-                  const primaryImage = getProductImageUrl(product)
-                  const ageLabels = getAvailableAgeLabels(product)
+                  const productImages = getProductImageUrls(product)
+                  const selectedImageIndex = productImages.length > 0 ? (productImageIndexes[product.id] || 0) % productImages.length : 0
+                  const cardImage = productImages[selectedImageIndex] || null
+                  const ageOptions = getAvailableAgeOptions(product)
                   
                   return (
                     <div key={product.id} className="group block">
                       <div className="bg-warm-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300">
                         {/* Product Image */}
                         <div className="aspect-[3/4] bg-gradient-to-br from-soft-beige/20 to-stone/20 relative">
-                          {primaryImage ? (
+                          {cardImage ? (
                             <img
-                              src={primaryImage}
+                              src={cardImage}
                               alt={product.name}
                               className="w-full h-full object-cover"
                               onError={(e) => {
@@ -488,6 +531,40 @@ function ProductsPageContent() {
                             <div className="w-full h-full flex items-center justify-center">
                               <span className="text-stone text-lg" style={{ fontFamily: 'var(--font-cairo)' }}>لا توجد صورة</span>
                             </div>
+                          )}
+
+                          {productImages.length > 1 && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => goToProductImage(product, -1)}
+                                aria-label="الصورة السابقة"
+                                className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-warm-white/90 p-2 text-charcoal shadow-sm backdrop-blur-sm transition-colors hover:bg-warm-white"
+                              >
+                                <ChevronLeft className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => goToProductImage(product, 1)}
+                                aria-label="الصورة التالية"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-warm-white/90 p-2 text-charcoal shadow-sm backdrop-blur-sm transition-colors hover:bg-warm-white"
+                              >
+                                <ChevronRight className="h-4 w-4" />
+                              </button>
+                              <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
+                                {productImages.map((imageUrl, imageIndex) => (
+                                  <button
+                                    key={imageUrl}
+                                    type="button"
+                                    onClick={() => selectProductImage(product, imageIndex)}
+                                    aria-label={`الصورة ${imageIndex + 1}`}
+                                    className={`h-2 w-2 rounded-full transition-all ${
+                                      selectedImageIndex === imageIndex ? 'w-5 bg-soft-beige' : 'bg-warm-white/80'
+                                    }`}
+                                  />
+                                ))}
+                              </div>
+                            </>
                           )}
                           
                           {/* Featured Badge */}
@@ -509,7 +586,7 @@ function ProductsPageContent() {
                                 size="icon"
                                 className="bg-warm-white/90 backdrop-blur-sm"
                                 onClick={() => openQuickAdd(product)}
-                                disabled={ageLabels.length === 0}
+                                disabled={ageOptions.length === 0}
                               >
                                 <ShoppingCart className="h-4 w-4" />
                               </Button>
@@ -540,19 +617,22 @@ function ProductsPageContent() {
                             <span className="text-xs text-stone ml-1">4.8</span>
                           </div>
 
-                          {ageLabels.length > 0 && (
+                          {ageOptions.length > 0 && (
                             <div className="mb-3 flex flex-wrap gap-1.5">
-                              {ageLabels.slice(0, 4).map(ageLabel => (
+                              {ageOptions.slice(0, 4).map(({ ageLabel, availableQuantity }) => (
                                 <span
                                   key={ageLabel}
-                                  className="rounded-full border border-soft-beige/60 bg-soft-beige/10 px-2 py-1 text-xs text-charcoal"
+                                  className="rounded-lg border border-soft-beige/60 bg-soft-beige/10 px-2 py-1 text-xs text-charcoal"
                                 >
-                                  {ageLabel}
+                                  <span className="block">{ageLabel}</span>
+                                  <span className="mt-0.5 block text-[11px] text-green-600" style={{ fontFamily: 'var(--font-cairo)' }}>
+                                    {availableQuantity} قطعة متوفرة
+                                  </span>
                                 </span>
                               ))}
-                              {ageLabels.length > 4 && (
-                                <span className="rounded-full border border-border px-2 py-1 text-xs text-stone">
-                                  +{ageLabels.length - 4}
+                              {ageOptions.length > 4 && (
+                                <span className="rounded-lg border border-border px-2 py-1 text-xs text-stone">
+                                  +{ageOptions.length - 4}
                                 </span>
                               )}
                             </div>
@@ -562,7 +642,7 @@ function ProductsPageContent() {
                             <span className="text-lg font-medium text-charcoal">
                               {formatPrice(lowestPrice)}
                             </span>
-                            {ageLabels.length > 0 && (
+                            {ageOptions.length > 0 && (
                               <span className="text-xs text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>
                                 أعمار متوفرة
                               </span>
@@ -571,7 +651,7 @@ function ProductsPageContent() {
                           <Button
                             type="button"
                             onClick={() => openQuickAdd(product)}
-                            disabled={ageLabels.length === 0}
+                            disabled={ageOptions.length === 0}
                             className="mt-4 w-full gap-2"
                           >
                             <ShoppingCart className="h-4 w-4" />
@@ -587,8 +667,10 @@ function ProductsPageContent() {
               <div className="space-y-4 mb-8">
                 {sortedProducts.map((product) => {
                   const lowestPrice = getLowestPrice(product)
-                  const primaryImage = getProductImageUrl(product)
-                  const ageLabels = getAvailableAgeLabels(product)
+                  const productImages = getProductImageUrls(product)
+                  const selectedImageIndex = productImages.length > 0 ? (productImageIndexes[product.id] || 0) % productImages.length : 0
+                  const cardImage = productImages[selectedImageIndex] || null
+                  const ageOptions = getAvailableAgeOptions(product)
                   
                   return (
                     <div key={product.id} className="group block">
@@ -596,10 +678,10 @@ function ProductsPageContent() {
                         <div className="flex flex-col sm:flex-row gap-6">
                           {/* Product Image */}
                           <div className="w-full sm:w-32 h-32 sm:h-auto aspect-square sm:aspect-auto flex-shrink-0">
-                            <div className="w-full h-full bg-gradient-to-br from-soft-beige/20 to-stone/20 rounded-lg overflow-hidden">
-                              {primaryImage ? (
+                            <div className="relative w-full h-full bg-gradient-to-br from-soft-beige/20 to-stone/20 rounded-lg overflow-hidden">
+                              {cardImage ? (
                                 <img
-                                  src={primaryImage}
+                                  src={cardImage}
                                   alt={product.name}
                                   className="w-full h-full object-cover"
                                   onError={(e) => {
@@ -610,6 +692,40 @@ function ProductsPageContent() {
                                 <div className="w-full h-full flex items-center justify-center">
                                   <span className="text-stone text-sm" style={{ fontFamily: 'var(--font-cairo)' }}>لا توجد صورة</span>
                                 </div>
+                              )}
+
+                              {productImages.length > 1 && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => goToProductImage(product, -1)}
+                                    aria-label="الصورة السابقة"
+                                    className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-warm-white/90 p-1.5 text-charcoal shadow-sm backdrop-blur-sm transition-colors hover:bg-warm-white"
+                                  >
+                                    <ChevronLeft className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => goToProductImage(product, 1)}
+                                    aria-label="الصورة التالية"
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-warm-white/90 p-1.5 text-charcoal shadow-sm backdrop-blur-sm transition-colors hover:bg-warm-white"
+                                  >
+                                    <ChevronRight className="h-3.5 w-3.5" />
+                                  </button>
+                                  <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1">
+                                    {productImages.map((imageUrl, imageIndex) => (
+                                      <button
+                                        key={imageUrl}
+                                        type="button"
+                                        onClick={() => selectProductImage(product, imageIndex)}
+                                        aria-label={`الصورة ${imageIndex + 1}`}
+                                        className={`h-1.5 w-1.5 rounded-full transition-all ${
+                                          selectedImageIndex === imageIndex ? 'w-4 bg-soft-beige' : 'bg-warm-white/80'
+                                        }`}
+                                      />
+                                    ))}
+                                  </div>
+                                </>
                               )}
                             </div>
                           </div>
@@ -632,19 +748,22 @@ function ProductsPageContent() {
                               {product.description}
                             </p>
 
-                            {ageLabels.length > 0 && (
+                            {ageOptions.length > 0 && (
                               <div className="flex flex-wrap gap-1.5">
-                                {ageLabels.slice(0, 6).map(ageLabel => (
+                                {ageOptions.slice(0, 6).map(({ ageLabel, availableQuantity }) => (
                                   <span
                                     key={ageLabel}
-                                    className="rounded-full border border-soft-beige/60 bg-soft-beige/10 px-2 py-1 text-xs text-charcoal"
+                                    className="rounded-lg border border-soft-beige/60 bg-soft-beige/10 px-2 py-1 text-xs text-charcoal"
                                   >
-                                    {ageLabel}
+                                    <span className="block">{ageLabel}</span>
+                                    <span className="mt-0.5 block text-[11px] text-green-600" style={{ fontFamily: 'var(--font-cairo)' }}>
+                                      {availableQuantity} قطعة متوفرة
+                                    </span>
                                   </span>
                                 ))}
-                                {ageLabels.length > 6 && (
-                                  <span className="rounded-full border border-border px-2 py-1 text-xs text-stone">
-                                    +{ageLabels.length - 6}
+                                {ageOptions.length > 6 && (
+                                  <span className="rounded-lg border border-border px-2 py-1 text-xs text-stone">
+                                    +{ageOptions.length - 6}
                                   </span>
                                 )}
                               </div>
@@ -658,7 +777,7 @@ function ProductsPageContent() {
                                 <span className="text-xs text-stone ml-1">4.8</span>
                               </div>
                               
-                              {ageLabels.length > 0 && (
+                              {ageOptions.length > 0 && (
                                 <span className="text-xs text-stone">
                                   أعمار متوفرة
                                 </span>
@@ -682,7 +801,7 @@ function ProductsPageContent() {
                                   type="button"
                                   size="sm"
                                   onClick={() => openQuickAdd(product)}
-                                  disabled={ageLabels.length === 0}
+                                  disabled={ageOptions.length === 0}
                                   className="gap-2"
                                 >
                                   <ShoppingCart className="h-4 w-4" />
@@ -788,7 +907,7 @@ function ProductsPageContent() {
                         {variant.age_label}
                       </span>
                       <span className="mt-1 block text-xs text-green-600" style={{ fontFamily: 'var(--font-cairo)' }}>
-                        {variant.available_quantity} متوفر
+                        {variant.available_quantity} قطعة متوفرة
                       </span>
                     </button>
                   ))}
