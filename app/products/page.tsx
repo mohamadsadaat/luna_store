@@ -1,12 +1,27 @@
 "use client"
 
 import { useState, useEffect, useCallback, Suspense } from "react"
-import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { Search, Filter, Grid, List, Heart, Star, ShoppingCart } from "lucide-react"
+import { Search, Filter, Grid, List, Heart, Star, ShoppingCart, Minus, Plus, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { API_BASE_URL } from "@/config/api"
 import { normalizeImageUrl } from "@/lib/image-url"
+import { useCart } from "@/lib/cart-context"
+
+interface ProductVariant {
+  id: number
+  product_id: number
+  age_label: string
+  quantity_on_hand: number
+  available_quantity: number
+  is_active: boolean
+  sku?: string | null
+  quantity_reserved?: number
+  images_count?: number
+  stock_movements_count: number
+  created_at: string
+  updated_at: string
+}
 
 interface Product {
   id: number
@@ -26,20 +41,7 @@ interface Product {
   }
   primary_image_url?: string | null
   image_url?: string | null
-  variants?: {
-    id: number
-    product_id: number
-    age_label: string
-    quantity_on_hand: number
-    available_quantity: number
-    is_active: boolean
-    sku?: string | null
-    quantity_reserved?: number
-    images_count?: number
-    stock_movements_count: number
-    created_at: string
-    updated_at: string
-  }[]
+  variants?: ProductVariant[]
   images?: {
     id: number
     path?: string
@@ -61,12 +63,16 @@ interface Category {
 
 function ProductsPageContent() {
   const searchParams = useSearchParams()
+  const { addToCart } = useCart()
   const categoryIdFromUrl = searchParams.get("category_id") ?? ""
   const genderFromUrl = searchParams.get("gender") ?? ""
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const [quickAddProduct, setQuickAddProduct] = useState<Product | null>(null)
+  const [quickAddVariant, setQuickAddVariant] = useState<ProductVariant | null>(null)
+  const [quickAddQuantity, setQuickAddQuantity] = useState(1)
   
   // Search and filters
   const [searchTerm, setSearchTerm] = useState("")
@@ -273,13 +279,60 @@ function ProductsPageContent() {
     )
   }
 
+  const getAvailableVariants = (product: Product) => {
+    return product.variants?.filter(variant => variant.is_active && variant.available_quantity > 0) || []
+  }
+
   const getAvailableAgeLabels = (product: Product) => {
-    const ageLabels = product.variants
-      ?.filter(variant => variant.is_active && variant.available_quantity > 0)
+    const ageLabels = getAvailableVariants(product)
       .map(variant => variant.age_label)
-      .filter(Boolean) || []
+      .filter(Boolean)
 
     return Array.from(new Set(ageLabels))
+  }
+
+  const openQuickAdd = (product: Product) => {
+    const availableVariants = getAvailableVariants(product)
+    setQuickAddProduct(product)
+    setQuickAddVariant(availableVariants[0] || null)
+    setQuickAddQuantity(1)
+  }
+
+  const closeQuickAdd = () => {
+    setQuickAddProduct(null)
+    setQuickAddVariant(null)
+    setQuickAddQuantity(1)
+  }
+
+  const handleQuickQuantityChange = (change: number) => {
+    const nextQuantity = quickAddQuantity + change
+    if (nextQuantity >= 1 && nextQuantity <= (quickAddVariant?.available_quantity || 1)) {
+      setQuickAddQuantity(nextQuantity)
+    }
+  }
+
+  const handleQuickAddToCart = () => {
+    if (!quickAddProduct || !quickAddVariant) {
+      alert('اختر العمر المناسب أولاً.')
+      return
+    }
+
+    addToCart({
+      id: `${quickAddProduct.id}:${quickAddVariant.age_label}`,
+      productId: quickAddProduct.id.toString(),
+      name: quickAddProduct.name,
+      ageLabel: quickAddVariant.age_label,
+      variantName: quickAddVariant.age_label,
+      variant: {
+        age: quickAddVariant.age_label
+      },
+      price: quickAddProduct.base_price || 0,
+      quantity: quickAddQuantity,
+      image: getProductImageUrl(quickAddProduct) || ''
+    })
+
+    alert(`تمت إضافة ${quickAddProduct.name} إلى السلة`)
+    closeQuickAdd()
   }
 
   if (loading && products.length === 0) {
@@ -418,7 +471,7 @@ function ProductsPageContent() {
                   const ageLabels = getAvailableAgeLabels(product)
                   
                   return (
-                    <Link key={product.id} href={`/product/${product.id}`} className="group block">
+                    <div key={product.id} className="group block">
                       <div className="bg-warm-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300">
                         {/* Product Image */}
                         <div className="aspect-[3/4] bg-gradient-to-br from-soft-beige/20 to-stone/20 relative">
@@ -447,10 +500,17 @@ function ProductsPageContent() {
                           {/* Quick Actions */}
                           <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                             <div className="flex flex-col gap-2">
-                              <Button variant="ghost" size="icon" className="bg-warm-white/90 backdrop-blur-sm">
+                              <Button type="button" variant="ghost" size="icon" className="bg-warm-white/90 backdrop-blur-sm">
                                 <Heart className="h-4 w-4" />
                               </Button>
-                              <Button variant="ghost" size="icon" className="bg-warm-white/90 backdrop-blur-sm">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="bg-warm-white/90 backdrop-blur-sm"
+                                onClick={() => openQuickAdd(product)}
+                                disabled={ageLabels.length === 0}
+                              >
                                 <ShoppingCart className="h-4 w-4" />
                               </Button>
                             </div>
@@ -508,9 +568,18 @@ function ProductsPageContent() {
                               </span>
                             )}
                           </div>
+                          <Button
+                            type="button"
+                            onClick={() => openQuickAdd(product)}
+                            disabled={ageLabels.length === 0}
+                            className="mt-4 w-full gap-2"
+                          >
+                            <ShoppingCart className="h-4 w-4" />
+                            أضف إلى السلة
+                          </Button>
                         </div>
                       </div>
-                    </Link>
+                    </div>
                   )
                 })}
               </div>
@@ -522,7 +591,7 @@ function ProductsPageContent() {
                   const ageLabels = getAvailableAgeLabels(product)
                   
                   return (
-                    <Link key={product.id} href={`/product/${product.id}`} className="group block">
+                    <div key={product.id} className="group block">
                       <div className="bg-warm-white rounded-2xl border border-border p-6 hover:shadow-lg transition-all duration-300">
                         <div className="flex flex-col sm:flex-row gap-6">
                           {/* Product Image */}
@@ -606,18 +675,25 @@ function ProductsPageContent() {
                               </span>
                               
                               <div className="flex gap-2">
-                                <Button variant="ghost" size="sm">
+                                <Button type="button" variant="ghost" size="sm">
                                   <Heart className="h-4 w-4" />
                                 </Button>
-                                <Button variant="ghost" size="sm">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  onClick={() => openQuickAdd(product)}
+                                  disabled={ageLabels.length === 0}
+                                  className="gap-2"
+                                >
                                   <ShoppingCart className="h-4 w-4" />
+                                  أضف إلى السلة
                                 </Button>
                               </div>
                             </div>
                           </div>
                         </div>
                       </div>
-                    </Link>
+                    </div>
                   )
                 })}
               </div>
@@ -660,6 +736,119 @@ function ProductsPageContent() {
           </>
         )}
       </div>
+
+      {quickAddProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-md rounded-lg bg-warm-white p-5 shadow-xl"
+          >
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs uppercase tracking-wide text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>
+                  إضافة إلى السلة
+                </p>
+                <h2 className="mt-1 text-xl font-medium text-charcoal">
+                  {quickAddProduct.name}
+                </h2>
+                <p className="mt-1 text-lg font-medium text-charcoal">
+                  {formatPrice(quickAddProduct.base_price)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeQuickAdd}
+                aria-label="إغلاق"
+                className="rounded-full p-2 text-stone transition-colors hover:bg-soft-beige/20 hover:text-charcoal"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mb-5 space-y-3">
+              <h3 className="text-sm font-medium text-charcoal" style={{ fontFamily: 'var(--font-cairo)' }}>العمر</h3>
+              {getAvailableVariants(quickAddProduct).length > 0 ? (
+                <div className="grid grid-cols-2 gap-2">
+                  {getAvailableVariants(quickAddProduct).map(variant => (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      onClick={() => {
+                        setQuickAddVariant(variant)
+                        setQuickAddQuantity(1)
+                      }}
+                      className={`rounded-lg border px-3 py-3 text-start transition-all ${
+                        quickAddVariant?.id === variant.id
+                          ? 'border-soft-beige bg-soft-beige/15 ring-2 ring-soft-beige/70'
+                          : 'border-border bg-white hover:border-soft-beige'
+                      }`}
+                    >
+                      <span className="block text-sm font-medium text-charcoal">
+                        {variant.age_label}
+                      </span>
+                      <span className="mt-1 block text-xs text-green-600" style={{ fontFamily: 'var(--font-cairo)' }}>
+                        {variant.available_quantity} متوفر
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="rounded-lg border border-border bg-white p-3 text-sm text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>
+                  لا توجد أعمار متوفرة لهذا المنتج حالياً.
+                </p>
+              )}
+            </div>
+
+            <div className="mb-6 flex items-center justify-between gap-4">
+              <label className="text-sm font-medium text-charcoal" style={{ fontFamily: 'var(--font-cairo)' }}>
+                الكمية
+              </label>
+              <div className="flex items-center rounded-lg border border-border bg-white">
+                <button
+                  type="button"
+                  onClick={() => handleQuickQuantityChange(-1)}
+                  disabled={quickAddQuantity <= 1}
+                  className="p-2 text-charcoal transition-colors hover:bg-soft-beige/20 disabled:opacity-40"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <span className="min-w-[58px] px-4 py-2 text-center">
+                  {quickAddQuantity}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleQuickQuantityChange(1)}
+                  disabled={!quickAddVariant || quickAddQuantity >= quickAddVariant.available_quantity}
+                  className="p-2 text-charcoal transition-colors hover:bg-soft-beige/20 disabled:opacity-40"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closeQuickAdd}
+                className="flex-1"
+              >
+                إلغاء
+              </Button>
+              <Button
+                type="button"
+                onClick={handleQuickAddToCart}
+                disabled={!quickAddVariant}
+                className="flex-1 gap-2"
+              >
+                <ShoppingCart className="h-4 w-4" />
+                أضف إلى السلة
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
