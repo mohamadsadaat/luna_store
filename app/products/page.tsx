@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button"
 import { API_BASE_URL } from "@/config/api"
 import { normalizeImageUrl } from "@/lib/image-url"
 import { useCart } from "@/lib/cart-context"
+import { formatAgeLabel } from "@/lib/age-label"
+import { formatMoney } from "@/lib/money"
 
 interface ProductVariant {
   id: number
@@ -259,10 +261,7 @@ function ProductsPageContent() {
   }
 
   const formatPrice = (price: number | string | null) => {
-    if (!price) return "السعر غير متاح"
-    const numPrice = typeof price === 'string' ? parseFloat(price) : price
-    if (isNaN(numPrice)) return "السعر غير متاح"
-    return `$${numPrice.toFixed(2)}`
+    return formatMoney(price)
   }
 
   const getLowestPrice = (product: Product) => {
@@ -596,21 +595,37 @@ function ProductsPageContent() {
                         
                         {/* Product Info */}
                         <div className="p-4">
-                          <div className="mb-2">
-                            <span className="text-xs text-stone uppercase tracking-wide" style={{ fontFamily: 'var(--font-cairo)' }}>
-                              {product.category?.name || 'غير مصنف'}
+                          <div className="flex items-baseline justify-between gap-3">
+                            <div className="min-w-0 flex items-baseline gap-2">
+                              <span
+                                className="shrink-0 text-xs text-stone uppercase tracking-wide"
+                                style={{ fontFamily: 'var(--font-cairo)' }}
+                              >
+                                {product.category?.name || 'غير مصنف'}
+                              </span>
+                              <h3 className="min-w-0 truncate font-medium text-charcoal transition-colors group-hover:text-soft-beige">
+                                {product.name}
+                              </h3>
+                            </div>
+                            <span className="shrink-0 whitespace-nowrap text-sm font-medium text-charcoal">
+                              {formatPrice(lowestPrice)}
                             </span>
                           </div>
                           
-                          <h3 className="font-medium text-charcoal mb-2 group-hover:text-soft-beige transition-colors line-clamp-2">
-                            {product.name}
-                          </h3>
-                          
                           {product.brand && (
-                            <p className="text-sm text-stone mb-2">{product.brand}</p>
+                            <p className="mt-2 text-sm text-stone">{product.brand}</p>
+                          )}
+
+                          {product.description && (
+                            <p
+                              className="mt-2 text-sm leading-relaxed text-stone line-clamp-3 whitespace-pre-line break-words"
+                              style={{ fontFamily: 'var(--font-cairo)', overflowWrap: 'anywhere', wordBreak: 'break-word' }}
+                            >
+                              {product.description}
+                            </p>
                           )}
                           
-                          <div className="flex items-center space-x-1 mb-2">
+                          <div className="mt-3 flex items-center space-x-1">
                             {[...Array(5)].map((_, i) => (
                               <Star key={i} className="h-3 w-3 fill-accent-gold text-accent-gold" />
                             ))}
@@ -618,13 +633,13 @@ function ProductsPageContent() {
                           </div>
 
                           {ageOptions.length > 0 && (
-                            <div className="mb-3 flex flex-wrap gap-1.5">
+                            <div className="mt-3 flex flex-wrap gap-1.5">
                               {ageOptions.slice(0, 4).map(({ ageLabel, availableQuantity }) => (
                                 <span
                                   key={ageLabel}
                                   className="rounded-lg border border-soft-beige/60 bg-soft-beige/10 px-2 py-1 text-xs text-charcoal"
                                 >
-                                  <span className="block">{ageLabel}</span>
+                                  <span className="block">{formatAgeLabel(ageLabel)}</span>
                                   <span className="mt-0.5 block text-[11px] text-green-600" style={{ fontFamily: 'var(--font-cairo)' }}>
                                     {availableQuantity} قطعة متوفرة
                                   </span>
@@ -637,17 +652,6 @@ function ProductsPageContent() {
                               )}
                             </div>
                           )}
-                          
-                          <div className="flex items-center justify-between">
-                            <span className="text-lg font-medium text-charcoal">
-                              {formatPrice(lowestPrice)}
-                            </span>
-                            {ageOptions.length > 0 && (
-                              <span className="text-xs text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>
-                                أعمار متوفرة
-                              </span>
-                            )}
-                          </div>
                           <Button
                             type="button"
                             onClick={() => openQuickAdd(product)}
@@ -732,21 +736,33 @@ function ProductsPageContent() {
                           
                           {/* Product Info */}
                           <div className="flex-1 space-y-3">
-                            <div>
-                              <span className="text-xs text-stone uppercase tracking-wide">
-                                {product.category?.name || 'غير مصنف'}
+                            <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
+                              <div className="min-w-0">
+                                <div className="flex items-baseline gap-2">
+                                  <span className="shrink-0 text-xs text-stone uppercase tracking-wide">
+                                    {product.category?.name || 'غير مصنف'}
+                                  </span>
+                                  <h3 className="min-w-0 truncate text-lg font-medium text-charcoal transition-colors group-hover:text-soft-beige">
+                                    {product.name}
+                                  </h3>
+                                </div>
+                                {product.brand && (
+                                  <p className="mt-1 text-sm text-stone">{product.brand}</p>
+                                )}
+                              </div>
+                              <span className="shrink-0 whitespace-nowrap text-sm font-medium text-charcoal">
+                                {formatPrice(lowestPrice)}
                               </span>
-                              <h3 className="font-medium text-charcoal text-lg group-hover:text-soft-beige transition-colors">
-                                {product.name}
-                              </h3>
-                              {product.brand && (
-                                <p className="text-sm text-stone">{product.brand}</p>
-                              )}
                             </div>
                             
-                            <p className="text-stone text-sm line-clamp-2">
-                              {product.description}
-                            </p>
+                            {product.description && (
+                              <p
+                                className="text-stone text-sm leading-relaxed line-clamp-3 whitespace-pre-line break-words"
+                                style={{ fontFamily: 'var(--font-cairo)', overflowWrap: 'anywhere', wordBreak: 'break-word' }}
+                              >
+                                {product.description}
+                              </p>
+                            )}
 
                             {ageOptions.length > 0 && (
                               <div className="flex flex-wrap gap-1.5">
@@ -755,7 +771,7 @@ function ProductsPageContent() {
                                     key={ageLabel}
                                     className="rounded-lg border border-soft-beige/60 bg-soft-beige/10 px-2 py-1 text-xs text-charcoal"
                                   >
-                                    <span className="block">{ageLabel}</span>
+                                    <span className="block">{formatAgeLabel(ageLabel)}</span>
                                     <span className="mt-0.5 block text-[11px] text-green-600" style={{ fontFamily: 'var(--font-cairo)' }}>
                                       {availableQuantity} قطعة متوفرة
                                     </span>
@@ -789,10 +805,6 @@ function ProductsPageContent() {
                             </div>
                             
                             <div className="flex items-center justify-between">
-                              <span className="text-lg font-medium text-charcoal">
-                                {formatPrice(lowestPrice)}
-                              </span>
-                              
                               <div className="flex gap-2">
                                 <Button type="button" variant="ghost" size="sm">
                                   <Heart className="h-4 w-4" />
@@ -871,6 +883,14 @@ function ProductsPageContent() {
                 <h2 className="mt-1 text-xl font-medium text-charcoal">
                   {quickAddProduct.name}
                 </h2>
+                {quickAddProduct.description && (
+                  <p
+                    className="mt-2 max-h-24 overflow-y-auto text-sm leading-relaxed text-stone whitespace-pre-line break-words"
+                    style={{ fontFamily: 'var(--font-cairo)', overflowWrap: 'anywhere', wordBreak: 'break-word' }}
+                  >
+                    {quickAddProduct.description}
+                  </p>
+                )}
                 <p className="mt-1 text-lg font-medium text-charcoal">
                   {formatPrice(quickAddProduct.base_price)}
                 </p>
@@ -904,7 +924,7 @@ function ProductsPageContent() {
                       }`}
                     >
                       <span className="block text-sm font-medium text-charcoal">
-                        {variant.age_label}
+                        {formatAgeLabel(variant.age_label)}
                       </span>
                       <span className="mt-1 block text-xs text-green-600" style={{ fontFamily: 'var(--font-cairo)' }}>
                         {variant.available_quantity} قطعة متوفرة

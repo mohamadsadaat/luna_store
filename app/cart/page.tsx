@@ -4,6 +4,8 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Minus, Plus, X, ShoppingBag, ArrowRight } from "lucide-react"
 import { useCart } from "@/lib/cart-context"
+import { formatAgeLabel } from "@/lib/age-label"
+import { formatMoney } from "@/lib/money"
 
 export default function CartPage() {
   const { items: cartItems, updateQuantity, removeItem, getTotal } = useCart()
@@ -104,7 +106,7 @@ export default function CartPage() {
                       <div>
                         <h3 className="font-medium text-charcoal" style={{ fontFamily: 'var(--font-cairo)' }}>{item.name}</h3>
                         <p className="text-sm text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>
-                          {item.ageLabel || item.variant.age}
+                          {formatAgeLabel(item.ageLabel || item.variant.age)}
                         </p>
                       </div>
                       <Button
@@ -145,11 +147,11 @@ export default function CartPage() {
                       <div className="text-right">
                         <div className="flex items-center space-x-2">
                           <span className="font-medium text-charcoal">
-                            ${item.price * item.quantity}
+                            {formatMoney(item.price * item.quantity)}
                           </span>
                         </div>
                         <span className="text-xs text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>
-                          ${item.price} لكل قطعة
+                          {formatMoney(item.price)} لكل قطعة
                         </span>
                       </div>
                     </div>
@@ -174,13 +176,13 @@ export default function CartPage() {
               <div className="space-y-3 mb-6">
                 <div className="flex justify-between text-sm">
                   <span className="text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>المجموع الفرعي</span>
-                  <span className="text-charcoal">${subtotal}</span>
+                  <span className="text-charcoal">{formatMoney(subtotal)}</span>
                 </div>
                 
                 {savings > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>التوفير</span>
-                    <span className="text-green-600">-${savings}</span>
+                    <span className="text-green-600">-{formatMoney(savings)}</span>
                   </div>
                 )}
                 
@@ -189,7 +191,7 @@ export default function CartPage() {
                 <div className="border-t border-border pt-3">
                   <div className="flex justify-between">
                     <span className="font-medium text-charcoal" style={{ fontFamily: 'var(--font-cairo)' }}>الإجمالي</span>
-                    <span className="text-xl font-medium text-charcoal">${total}</span>
+                    <span className="text-xl font-medium text-charcoal">{formatMoney(total)}</span>
                   </div>
                 </div>
               </div>

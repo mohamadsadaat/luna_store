@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button"
 import { ArrowLeft, ArrowRight, Truck, Shield, ShoppingBag } from "lucide-react"
 import { useCart } from "@/lib/cart-context"
 import { API_BASE_URL } from "@/config/api"
+import { formatAgeLabel } from "@/lib/age-label"
+import { formatMoney } from "@/lib/money"
 
 interface CheckoutItem {
   id: string
@@ -301,11 +303,11 @@ export default function CheckoutPage() {
                           <div>
                             <p className="font-medium text-charcoal" style={{ fontFamily: 'var(--font-cairo)' }}>{item.name}</p>
                             <p className="text-sm text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>
-                              {item.ageLabel} • الكمية {item.quantity}
+                              {formatAgeLabel(item.ageLabel)} • الكمية {item.quantity}
                             </p>
                           </div>
                           <span className="font-medium text-charcoal">
-                            ${item.price * item.quantity}
+                            {formatMoney(item.price * item.quantity)}
                           </span>
                         </div>
                       ))}
@@ -349,7 +351,7 @@ export default function CheckoutPage() {
                     <span className="text-stone">
                       {item.name} x{item.quantity}
                     </span>
-                    <span className="text-charcoal">${item.price * item.quantity}</span>
+                    <span className="text-charcoal">{formatMoney(item.price * item.quantity)}</span>
                   </div>
                 ))}
               </div>
@@ -358,7 +360,7 @@ export default function CheckoutPage() {
               <div className="space-y-3 border-t border-border pt-3">
                 <div className="flex justify-between text-sm">
                   <span className="text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>المجموع الفرعي</span>
-                  <span className="text-charcoal">${subtotal}</span>
+                  <span className="text-charcoal">{formatMoney(subtotal)}</span>
                 </div>
                 
                 <div className="flex justify-between text-sm">
@@ -371,7 +373,7 @@ export default function CheckoutPage() {
                 <div className="border-t border-border pt-3">
                   <div className="flex justify-between">
                     <span className="font-medium text-charcoal" style={{ fontFamily: 'var(--font-cairo)' }}>الإجمالي</span>
-                    <span className="text-xl font-medium text-charcoal">${total}</span>
+                    <span className="text-xl font-medium text-charcoal">{formatMoney(total)}</span>
                   </div>
                 </div>
               </div>

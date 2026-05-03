@@ -7,6 +7,8 @@ import { Heart, Share2, Truck, Shield, Star, Minus, Plus, ChevronLeft, ChevronRi
 import { useCart } from "@/lib/cart-context"
 import { API_BASE_URL } from "@/config/api"
 import { normalizeImageUrl } from "@/lib/image-url"
+import { formatAgeLabel } from "@/lib/age-label"
+import { formatMoney } from "@/lib/money"
 
 interface ProductVariant {
   id: number
@@ -130,11 +132,7 @@ export default function ProductDetailPage() {
   }, [id])
 
   const formatPrice = (price: string | number) => {
-    const numPrice = typeof price === 'string' ? parseFloat(price) : price
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD'
-    }).format(numPrice)
+    return formatMoney(price)
   }
 
   const getProductImageSource = (image?: ProductImage | null) => {
@@ -398,7 +396,7 @@ export default function ProductDetailPage() {
                           } ${!isAvailable ? 'cursor-not-allowed opacity-55 hover:border-border' : ''}`}
                         >
                           <span className="block text-sm font-medium text-charcoal">
-                            {variant.age_label}
+                            {formatAgeLabel(variant.age_label)}
                           </span>
                           <span
                             className={`mt-2 block text-xs ${isAvailable ? 'text-green-600' : 'text-red-600'}`}
@@ -416,7 +414,7 @@ export default function ProductDetailPage() {
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                           <h4 className="font-medium text-charcoal">
-                            العمر المختار: {selectedVariant.age_label}
+                            العمر المختار: {formatAgeLabel(selectedVariant.age_label)}
                           </h4>
                           <p className="text-sm text-stone" style={{ fontFamily: 'var(--font-cairo)' }}>
                             السعر: {formatPrice(product.base_price || 0)}
@@ -484,7 +482,10 @@ export default function ProductDetailPage() {
             {/* Product Features */}
             <div className="space-y-4">
               <h3 className="text-lg font-medium text-charcoal" style={{ fontFamily: 'var(--font-cairo)' }}>الوصف</h3>
-              <p className="text-stone leading-relaxed">
+              <p
+                className="text-stone leading-relaxed whitespace-pre-line break-words"
+                style={{ fontFamily: 'var(--font-cairo)', overflowWrap: 'anywhere', wordBreak: 'break-word' }}
+              >
                 {product.description}
               </p>
             </div>

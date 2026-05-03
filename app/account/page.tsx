@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { User, ShoppingBag, Heart, Settings, LogOut, ArrowRight } from "lucide-react"
+import { formatMoney } from "@/lib/money"
 
 export default function AccountPage() {
   const [isLogin, setIsLogin] = useState(true)
@@ -13,13 +14,13 @@ export default function AccountPage() {
       id: "LL-2024-001",
       date: "2024-01-15",
       status: "Delivered",
-      total: "$156"
+      total: 156
     },
     {
       id: "LL-2024-002", 
       date: "2024-01-10",
       status: "Shipped",
-      total: "$89"
+      total: 89
     }
   ]
 
@@ -81,7 +82,7 @@ export default function AccountPage() {
                           <p className="text-sm text-stone">{order.date}</p>
                         </div>
                         <div className="text-right">
-                          <p className="font-medium text-charcoal">{order.total}</p>
+                          <p className="font-medium text-charcoal">{formatMoney(order.total)}</p>
                           <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
                             order.status === 'Delivered' ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'
                           }`}>

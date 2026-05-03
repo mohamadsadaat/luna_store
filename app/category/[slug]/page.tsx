@@ -4,6 +4,7 @@ import { useState, use } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Heart, SlidersHorizontal, X } from "lucide-react"
+import { formatMoney } from "@/lib/money"
 
 interface Product {
   id: string
@@ -108,10 +109,10 @@ const filters = {
   size: ["0-3m", "3-6m", "6-12m", "12-18m", "2T", "3T", "4T", "5", "6", "7", "8", "10", "12"],
   color: ["white", "cream", "pink", "blue", "yellow", "gray", "navy", "floral", "star", "moon", "cloud", "black", "rose", "lavender", "pearl"],
   price: [
-    { label: "Under $50", min: 0, max: 50 },
-    { label: "$50 - $75", min: 50, max: 75 },
-    { label: "$75 - $100", min: 75, max: 100 },
-    { label: "Over $100", min: 100, max: Infinity }
+    { label: `Under ${formatMoney(50, { decimals: 0 })}`, min: 0, max: 50 },
+    { label: `${formatMoney(50, { decimals: 0 })} - ${formatMoney(75, { decimals: 0 })}`, min: 50, max: 75 },
+    { label: `${formatMoney(75, { decimals: 0 })} - ${formatMoney(100, { decimals: 0 })}`, min: 75, max: 100 },
+    { label: `Over ${formatMoney(100, { decimals: 0 })}`, min: 100, max: Infinity }
   ]
 }
 
@@ -384,9 +385,9 @@ export default function CategoryPage({ params }: { params: Promise<{ slug: strin
                         </div>
                         
                         <div className="flex items-center space-x-2">
-                          <span className="text-lg font-medium text-charcoal">${product.price}</span>
+                          <span className="text-lg font-medium text-charcoal">{formatMoney(product.price)}</span>
                           {product.originalPrice && (
-                            <span className="text-sm text-stone line-through">${product.originalPrice}</span>
+                            <span className="text-sm text-stone line-through">{formatMoney(product.originalPrice)}</span>
                           )}
                         </div>
                       </div>
