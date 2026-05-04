@@ -59,13 +59,13 @@ export function CategoryModal({ isOpen, onClose, category }: CategoryModalProps)
     if (file) {
       // Validate file type
       if (!file.type.startsWith('image/')) {
-        setErrors({ image: "Please select an image file" })
+        setErrors({ image: "يرجى اختيار ملف صورة" })
         return
       }
       
       // Validate file size (5MB limit)
       if (file.size > 5 * 1024 * 1024) {
-        setErrors({ image: "Image size must be less than 5MB" })
+        setErrors({ image: "يجب أن يكون حجم الصورة أقل من 5MB" })
         return
       }
       
@@ -90,15 +90,15 @@ export function CategoryModal({ isOpen, onClose, category }: CategoryModalProps)
     const newErrors: Record<string, string> = {}
 
     if (!formData.name.trim()) {
-      newErrors.name = "Category name is required"
+      newErrors.name = "اسم التصنيف مطلوب"
     }
 
     if (!formData.image) {
-      newErrors.image = "Category image is required"
+      newErrors.image = "صورة التصنيف مطلوبة"
     }
 
     if (!formData.sort_order || parseInt(formData.sort_order) < 0) {
-      newErrors.sort_order = "Sort order must be a positive number"
+      newErrors.sort_order = "ترتيب العرض يجب أن يكون رقماً موجباً"
     }
 
     setErrors(newErrors)
@@ -145,7 +145,7 @@ export function CategoryModal({ isOpen, onClose, category }: CategoryModalProps)
       const token = localStorage.getItem('auth_token')
       
       if (!token) {
-        setErrors({ name: "Please login again to continue." })
+        setErrors({ name: "يرجى تسجيل الدخول مرة أخرى للمتابعة." })
         setIsSubmitting(false)
         return
       }
@@ -155,7 +155,7 @@ export function CategoryModal({ isOpen, onClose, category }: CategoryModalProps)
       // Test basic connection first
       const canConnect = await testConnection()
       if (!canConnect) {
-        setErrors({ name: "Cannot connect to server. Please verify:\n• Server is running on 80.135.120.192:8000\n• Network connection is stable\n• No firewall is blocking the request" })
+        setErrors({ name: "تعذر الاتصال بالخادم. يرجى التأكد من:\n• تشغيل الخادم على 80.135.120.192:8000\n• استقرار اتصال الشبكة\n• عدم وجود جدار حماية يمنع الطلب" })
         setIsSubmitting(false)
         return
       }
@@ -213,10 +213,10 @@ export function CategoryModal({ isOpen, onClose, category }: CategoryModalProps)
             })
             setErrors(apiErrors)
           } else {
-            setErrors({ name: `Server error: ${response.status} ${response.statusText}` })
+            setErrors({ name: `خطأ من الخادم: ${response.status} ${response.statusText}` })
           }
         } catch {
-          setErrors({ name: `Server error: ${response.status} ${response.statusText}` })
+          setErrors({ name: `خطأ من الخادم: ${response.status} ${response.statusText}` })
         }
         setIsSubmitting(false)
         return
@@ -225,7 +225,7 @@ export function CategoryModal({ isOpen, onClose, category }: CategoryModalProps)
       const data = await response.json()
 
       if (data.message) {
-        alert(`Category ${isEdit ? 'updated' : 'created'} successfully!`)
+        alert(isEdit ? 'تم تحديث التصنيف بنجاح!' : 'تم إنشاء التصنيف بنجاح!')
         onClose()
         // Reset form
         setFormData({
@@ -240,7 +240,7 @@ export function CategoryModal({ isOpen, onClose, category }: CategoryModalProps)
         // Refresh categories list in parent component
         window.dispatchEvent(new CustomEvent(isEdit ? 'categoryUpdated' : 'categoryCreated'))
       } else {
-        setErrors({ name: "Unexpected response from server." })
+        setErrors({ name: "استجابة غير متوقعة من الخادم." })
       }
     } catch (error) {
       console.error('Category creation error:', error)
@@ -249,11 +249,11 @@ export function CategoryModal({ isOpen, onClose, category }: CategoryModalProps)
       const typedError = error as Error & { name?: string }
       
       if (typedError.name === 'AbortError') {
-        setErrors({ name: "Request timed out. Please check your connection and try again." })
+        setErrors({ name: "انتهت مهلة الطلب. تحقق من الاتصال وحاول مرة أخرى." })
       } else if (typedError.message && typedError.message.includes('Failed to fetch')) {
-        setErrors({ name: "Cannot connect to server. Please check:\n1. Server is running\n2. API URL is correct\n3. Network connection is stable\n4. No firewall blocking the request" })
+        setErrors({ name: "تعذر الاتصال بالخادم. تحقق من:\n1. تشغيل الخادم\n2. صحة رابط API\n3. استقرار اتصال الشبكة\n4. عدم وجود جدار حماية يمنع الطلب" })
       } else {
-        setErrors({ name: `Network error: ${typedError.message || 'Unknown error occurred'}` })
+        setErrors({ name: `خطأ في الشبكة: ${typedError.message || 'حدث خطأ غير معروف'}` })
       }
     } finally {
       setIsSubmitting(false)
@@ -264,10 +264,10 @@ export function CategoryModal({ isOpen, onClose, category }: CategoryModalProps)
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-warm-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div className="bg-warm-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl">
         <div className="flex items-center justify-between p-6 border-b border-border">
           <h2 className="text-xl font-medium text-charcoal">
-            {category ? 'Edit Category' : 'Create New Category'}
+            {category ? 'تعديل التصنيف' : 'إنشاء تصنيف جديد'}
           </h2>
           <Button variant="ghost" size="icon" onClick={onClose}>
             <X className="h-5 w-5" />
@@ -278,7 +278,7 @@ export function CategoryModal({ isOpen, onClose, category }: CategoryModalProps)
           {/* Category Name */}
           <div>
             <label className="block text-sm font-medium text-charcoal mb-2">
-              Category Name *
+              اسم التصنيف *
             </label>
             <input
               type="text"
@@ -287,7 +287,7 @@ export function CategoryModal({ isOpen, onClose, category }: CategoryModalProps)
               className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige ${
                 errors.name ? "border-red-500" : "border-border"
               }`}
-              placeholder="Enter category name"
+              placeholder="أدخل اسم التصنيف"
             />
             {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
           </div>
@@ -295,7 +295,7 @@ export function CategoryModal({ isOpen, onClose, category }: CategoryModalProps)
           {/* Category Image */}
           <div>
             <label className="block text-sm font-medium text-charcoal mb-2">
-              Category Image *
+              صورة التصنيف *
             </label>
             <div className="space-y-4">
               {/* Upload Area */}
@@ -313,10 +313,10 @@ export function CategoryModal({ isOpen, onClose, category }: CategoryModalProps)
                 >
                   <Upload className="h-8 w-8 text-stone" />
                   <span className="text-sm text-charcoal font-medium">
-                    Click to upload category image
+                    اضغط لرفع صورة التصنيف
                   </span>
                   <span className="text-xs text-stone">
-                    PNG, JPG, GIF up to 5MB
+                    PNG أو JPG أو GIF حتى 5MB
                   </span>
                 </label>
               </div>
@@ -327,7 +327,7 @@ export function CategoryModal({ isOpen, onClose, category }: CategoryModalProps)
                   <div className="aspect-video rounded-lg overflow-hidden border border-border">
                     <img
                       src={imagePreview}
-                      alt="Category preview"
+                      alt="معاينة التصنيف"
                       className="w-full h-full object-cover"
                     />
                   </div>
@@ -348,7 +348,7 @@ export function CategoryModal({ isOpen, onClose, category }: CategoryModalProps)
           {/* Sort Order */}
           <div>
             <label className="block text-sm font-medium text-charcoal mb-2">
-              Sort Order
+              ترتيب العرض
             </label>
             <input
               type="number"
@@ -358,35 +358,35 @@ export function CategoryModal({ isOpen, onClose, category }: CategoryModalProps)
               className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige ${
                 errors.sort_order ? "border-red-500" : "border-border"
               }`}
-              placeholder="Enter sort order"
+              placeholder="أدخل ترتيب العرض"
             />
             {errors.sort_order && <p className="text-red-500 text-xs mt-1">{errors.sort_order}</p>}
           </div>
 
           {/* Active Status */}
           <div>
-            <label className="flex items-center space-x-3 cursor-pointer">
+            <label className="flex items-center gap-3 cursor-pointer">
               <input
                 type="checkbox"
                 checked={formData.is_active}
                 onChange={(e) => setFormData(prev => ({ ...prev, is_active: e.target.checked }))}
                 className="w-4 h-4 text-soft-beige border-border rounded focus:ring-soft-beige"
               />
-              <span className="text-sm text-charcoal">Active</span>
+              <span className="text-sm text-charcoal">نشط</span>
             </label>
           </div>
 
           {/* Form Actions */}
-          <div className="flex justify-end space-x-4 pt-6 border-t border-border">
+          <div className="flex justify-end gap-4 pt-6 border-t border-border">
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              إلغاء
             </Button>
             <Button 
               type="submit" 
               disabled={isSubmitting}
               className="bg-soft-beige text-charcoal hover:bg-stone"
             >
-              {isSubmitting ? (category ? "Updating..." : "Creating...") : (category ? "Update Category" : "Create Category")}
+              {isSubmitting ? (category ? "جاري التحديث..." : "جاري الإنشاء...") : (category ? "تحديث التصنيف" : "إنشاء التصنيف")}
             </Button>
           </div>
         </form>

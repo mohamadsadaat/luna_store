@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { X, Plus, Trash2, Upload, Image as ImageIcon, ChevronRight, ChevronLeft, Check } from "lucide-react"
 import { API_BASE_URL } from "@/config/api"
+import { formatAgeLabel } from "@/lib/age-label"
 
 interface AddProductModalProps {
   isOpen: boolean
@@ -154,12 +155,12 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
       
       // Set mock categories for testing
       setCategories([
-        { id: 1, name: 'T-Shirts', description: 'Kids t-shirts' },
-        { id: 2, name: 'Pants', description: 'Kids pants' },
-        { id: 3, name: 'Dresses', description: 'Kids dresses' },
-        { id: 4, name: 'Shoes', description: 'Kids shoes' },
-        { id: 5, name: 'Accessories', description: 'Kids accessories' },
-        { id: 6, name: 'Outerwear', description: 'Kids jackets and coats' }
+        { id: 1, name: 'تيشيرتات', description: 'تيشيرتات أطفال' },
+        { id: 2, name: 'بناطيل', description: 'بناطيل أطفال' },
+        { id: 3, name: 'فساتين', description: 'فساتين أطفال' },
+        { id: 4, name: 'أحذية', description: 'أحذية أطفال' },
+        { id: 5, name: 'إكسسوارات', description: 'إكسسوارات أطفال' },
+        { id: 6, name: 'ملابس خارجية', description: 'جاكيتات ومعاطف أطفال' }
       ])
     } finally {
       clearTimeout(timeoutId)
@@ -183,7 +184,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
     try {
       const token = localStorage.getItem('auth_token')
       if (!token) {
-        setErrors({ name: "Please login to continue" })
+        setErrors({ name: "يرجى تسجيل الدخول للمتابعة" })
         return
       }
 
@@ -225,10 +226,10 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
             })
             setErrors(apiErrors)
           } else {
-            setErrors({ name: `Server error: ${response.status} ${response.statusText}` })
+            setErrors({ name: `خطأ من الخادم: ${response.status} ${response.statusText}` })
           }
         } catch {
-          setErrors({ name: `Server error: ${response.status} ${response.statusText}` })
+          setErrors({ name: `خطأ من الخادم: ${response.status} ${response.statusText}` })
         }
         setIsSubmitting(false)
         return
@@ -243,7 +244,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
       }
     } catch (error) {
       console.error('Product creation error:', error)
-      setErrors({ name: "Network error. Please check your connection." })
+      setErrors({ name: "خطأ في الشبكة. تحقق من الاتصال وحاول مرة أخرى." })
     } finally {
       setIsSubmitting(false)
     }
@@ -343,7 +344,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
         }
         
         // Add other required fields
-        formData.append('alt_text', image.alt_text || `Image ${i + 1}`)
+        formData.append('alt_text', image.alt_text || `صورة ${i + 1}`)
         formData.append('is_primary', image.is_primary ? 'true' : 'false')
         formData.append('sort_order', image.sort_order.toString())
         
@@ -373,7 +374,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
       }
 
       // Show success and close modal
-      alert('Product created successfully with all variants and images!')
+      alert('تم إنشاء المنتج بنجاح مع الأعمار والصور!')
       onClose()
       resetForm()
     } catch (error) {
@@ -473,10 +474,10 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-warm-white rounded-2xl shadow-xl w-full max-w-6xl max-h-[90vh] overflow-y-auto">
+      <div className="bg-warm-white rounded-2xl shadow-xl w-full max-w-6xl max-h-[90vh] overflow-y-auto" dir="rtl">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-border">
-          <h2 className="text-xl font-medium text-charcoal">Add New Product</h2>
+          <h2 className="text-xl font-medium text-charcoal">إضافة منتج جديد</h2>
           <Button variant="ghost" size="icon" onClick={handleClose}>
             <X className="h-5 w-5" />
           </Button>
@@ -486,9 +487,9 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
         <div className="px-6 py-4 border-b border-border">
           <div className="flex items-center justify-between">
             {[
-              { step: 1, label: "Product Info", color: "green" },
-              { step: 2, label: "Variants", color: "yellow" },
-              { step: 3, label: "Images", color: "blue" }
+              { step: 1, label: "معلومات المنتج", color: "green" },
+              { step: 2, label: "الأعمار", color: "yellow" },
+              { step: 3, label: "الصور", color: "blue" }
             ].map((item, index) => (
               <div key={item.step} className="flex items-center">
                 <div className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-medium ${
@@ -500,7 +501,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                 }`}>
                   {currentStep > item.step ? <Check className="h-4 w-4" /> : item.step}
                 </div>
-                <span className={`ml-2 text-sm font-medium ${
+                <span className={`mr-2 text-sm font-medium ${
                   currentStep >= item.step ? "text-charcoal" : "text-stone"
                 }`}>
                   {item.label}
@@ -520,12 +521,12 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
           {/* Step 1: Product Basic Info */}
           {currentStep === 1 && (
             <div className="space-y-6">
-              <h3 className="text-lg font-medium text-charcoal">🟢 Step 1: Product Basic Info</h3>
+              <h3 className="text-lg font-medium text-charcoal">الخطوة 1: معلومات المنتج الأساسية</h3>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <label className="block text-sm font-medium text-charcoal mb-2">
-                    Category *
+                    التصنيف *
                   </label>
                   <div className="flex items-center justify-between mb-2">
                     <select
@@ -537,7 +538,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                       } ${categoriesLoading ? "bg-gray-50" : ""}`}
                     >
                       <option value="">
-                        {categoriesLoading ? "Loading categories..." : "Select category"}
+                        {categoriesLoading ? "جاري تحميل التصنيفات..." : "اختر التصنيف"}
                       </option>
                       {categories.map(cat => (
                         <option key={cat.id} value={cat.id}>{cat.name}</option>
@@ -549,9 +550,9 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                       size="sm"
                       onClick={fetchCategories}
                       disabled={categoriesLoading}
-                      className="text-xs ml-2"
+                      className="text-xs mr-2"
                     >
-                      {categoriesLoading ? 'Loading...' : 'Refresh'}
+                      {categoriesLoading ? 'جاري التحميل...' : 'تحديث'}
                     </Button>
                   </div>
                   {errors.category_id && <p className="text-red-500 text-xs mt-1">{errors.category_id}</p>}
@@ -559,7 +560,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
 
                 <div>
                   <label className="block text-sm font-medium text-charcoal mb-2">
-                    Product Name *
+                    اسم المنتج *
                   </label>
                   <input
                     type="text"
@@ -568,7 +569,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                     className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige ${
                       errors.name ? "border-red-500" : "border-border"
                     }`}
-                    placeholder="Enter product name"
+                    placeholder="أدخل اسم المنتج"
                   />
                   {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
                 </div>
@@ -576,22 +577,22 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                 
                 <div>
                   <label className="block text-sm font-medium text-charcoal mb-2">
-                    Status
+                    الحالة
                   </label>
                   <select
                     value={productForm.status}
                     onChange={(e) => setProductForm(prev => ({ ...prev, status: e.target.value as any }))}
                     className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
                   >
-                    <option value="draft">Draft</option>
-                    <option value="active">Active</option>
-                    <option value="archived">Archived</option>
+                    <option value="draft">مسودة</option>
+                    <option value="active">نشط</option>
+                    <option value="archived">مؤرشف</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-charcoal mb-2">
-                    Base Price (optional)
+                    السعر الأساسي (اختياري)
                   </label>
                   <input
                     type="number"
@@ -605,35 +606,35 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
 
                 <div>
                   <label className="block text-sm font-medium text-charcoal mb-2">
-                    Brand (optional)
+                    العلامة التجارية (اختياري)
                   </label>
                   <input
                     type="text"
                     value={productForm.brand}
                     onChange={(e) => setProductForm(prev => ({ ...prev, brand: e.target.value }))}
                     className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
-                    placeholder="Enter brand name"
+                    placeholder="أدخل اسم العلامة التجارية"
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-charcoal mb-2">
-                    Gender
+                    الجنس
                   </label>
                   <select
                     value={productForm.gender}
                     onChange={(e) => setProductForm(prev => ({ ...prev, gender: e.target.value as any }))}
                     className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
                   >
-                    <option value="boy">Boy</option>
-                    <option value="girl">Girl</option>
-                    <option value="unisex">Unisex</option>
+                    <option value="boy">أولاد</option>
+                    <option value="girl">بنات</option>
+                    <option value="unisex">للجنسين</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-charcoal mb-2">
-                    Featured Product
+                    منتج مميز
                   </label>
                   <div className="flex items-center space-x-2 mt-3">
                     <input
@@ -644,7 +645,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                       className="rounded border-border text-soft-beige focus:ring-soft-beige"
                     />
                     <label htmlFor="is_featured" className="text-sm text-stone">
-                      Mark as featured product
+                      وضع المنتج كمميز
                     </label>
                   </div>
                 </div>
@@ -652,14 +653,14 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
 
               <div>
                 <label className="block text-sm font-medium text-charcoal mb-2">
-                  Description
+                  الوصف
                 </label>
                 <textarea
                   value={productForm.description}
                   onChange={(e) => setProductForm(prev => ({ ...prev, description: e.target.value }))}
                   className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
                   rows={4}
-                  placeholder="Product description..."
+                  placeholder="وصف المنتج..."
                 />
               </div>
             </div>
@@ -669,10 +670,10 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
           {currentStep === 2 && (
             <div className="space-y-6">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-medium text-charcoal">🟡 Step 2: Product Variants</h3>
+                <h3 className="text-lg font-medium text-charcoal">الخطوة 2: الأعمار والكميات</h3>
                 <Button onClick={addVariant} variant="outline" size="sm">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Variant
+                  <Plus className="h-4 w-4 ml-2" />
+                  إضافة عمر
                 </Button>
               </div>
 
@@ -680,7 +681,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                 {variants.map((variant, index) => (
                   <div key={variant.id} className="border border-border rounded-lg p-4">
                     <div className="flex items-center justify-between mb-4">
-                      <h4 className="font-medium text-charcoal">Variant {index + 1}</h4>
+                      <h4 className="font-medium text-charcoal">العمر {index + 1}</h4>
                       {variants.length > 1 && (
                         <Button
                           onClick={() => removeVariant(variant.id)}
@@ -695,19 +696,19 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="hidden">
-                        <label className="block text-sm font-medium text-charcoal mb-2">Color</label>
+                        <label className="block text-sm font-medium text-charcoal mb-2">اللون</label>
                         <select
                           value={variant.color_name}
                           onChange={(e) => updateVariant(variant.id, 'color_name', e.target.value)}
                           className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige text-sm"
                         >
-                          <option value="">Select color</option>
-                          <optgroup label="🌞 Light Colors">
+                          <option value="">اختر اللون</option>
+                          <optgroup label="ألوان فاتحة">
                             {lightColors.map(color => (
                               <option key={color} value={color}>{color}</option>
                             ))}
                           </optgroup>
-                          <optgroup label="🌙 Dark Colors">
+                          <optgroup label="ألوان داكنة">
                             {darkColors.map(color => (
                               <option key={color} value={color}>{color}</option>
                             ))}
@@ -716,13 +717,13 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                       </div>
 
                       <div className="hidden">
-                        <label className="block text-sm font-medium text-charcoal mb-2">Size</label>
+                        <label className="block text-sm font-medium text-charcoal mb-2">المقاس</label>
                         <select
                           value={variant.size_name}
                           onChange={(e) => updateVariant(variant.id, 'size_name', e.target.value)}
                           className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige text-sm"
                         >
-                          <option value="">Select size</option>
+                          <option value="">اختر المقاس</option>
                           {sizes.map(size => (
                             <option key={size} value={size}>{size}</option>
                           ))}
@@ -730,21 +731,21 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium text-charcoal mb-2">Age Label</label>
+                        <label className="block text-sm font-medium text-charcoal mb-2">العمر</label>
                         <select
                           value={variant.age_label}
                           onChange={(e) => updateVariant(variant.id, 'age_label', e.target.value)}
                           className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige text-sm"
                         >
-                          <option value="">Select age</option>
+                          <option value="">اختر العمر</option>
                           {ageLabels.map(age => (
-                            <option key={age} value={age}>{age}</option>
+                            <option key={age} value={age}>{formatAgeLabel(age)}</option>
                           ))}
                         </select>
                       </div>
 
                       <div className="hidden">
-                        <label className="block text-sm font-medium text-charcoal mb-2">Price</label>
+                        <label className="block text-sm font-medium text-charcoal mb-2">السعر</label>
                         <input
                           type="number"
                           step="0.01"
@@ -756,7 +757,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                       </div>
 
                       <div className="hidden">
-                        <label className="block text-sm font-medium text-charcoal mb-2">Compare Price</label>
+                        <label className="block text-sm font-medium text-charcoal mb-2">سعر المقارنة</label>
                         <input
                           type="number"
                           step="0.01"
@@ -768,7 +769,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium text-charcoal mb-2">Quantity on Hand</label>
+                        <label className="block text-sm font-medium text-charcoal mb-2">الكمية المتوفرة</label>
                         <input
                           type="number"
                           value={variant.quantity_on_hand}
@@ -779,7 +780,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                       </div>
 
                       <div className="hidden">
-                        <label className="block text-sm font-medium text-charcoal mb-2">Quantity Reserved</label>
+                        <label className="block text-sm font-medium text-charcoal mb-2">الكمية المحجوزة</label>
                         <input
                           type="number"
                           value={variant.quantity_reserved}
@@ -790,7 +791,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium text-charcoal mb-2">Active</label>
+                        <label className="block text-sm font-medium text-charcoal mb-2">الحالة</label>
                         <div className="flex items-center space-x-2 mt-3">
                           <input
                             type="checkbox"
@@ -798,7 +799,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                             onChange={(e) => updateVariant(variant.id, 'is_active', e.target.checked)}
                             className="rounded border-border text-soft-beige focus:ring-soft-beige"
                           />
-                          <label className="text-sm text-stone">Variant is active</label>
+                          <label className="text-sm text-stone">العمر نشط</label>
                         </div>
                       </div>
                     </div>
@@ -811,7 +812,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
           {/* Step 3: Product Images */}
           {currentStep === 3 && (
             <div className="space-y-6">
-              <h3 className="text-lg font-medium text-charcoal">🔵 Step 3: Product Images</h3>
+              <h3 className="text-lg font-medium text-charcoal">الخطوة 3: صور المنتج</h3>
 
               {/* Upload Area */}
               <div className="border-2 border-dashed border-border rounded-lg p-6 text-center hover:border-soft-beige transition-colors">
@@ -825,12 +826,12 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                 />
                 <label htmlFor="product-images" className="cursor-pointer">
                   <Upload className="h-12 w-12 text-stone mx-auto mb-4" />
-                  <p className="text-charcoal font-medium mb-2">Upload Product Images</p>
-                  <p className="text-stone text-sm mb-2">Click to browse or drag and drop</p>
+                  <p className="text-charcoal font-medium mb-2">رفع صور المنتج</p>
+                  <p className="text-stone text-sm mb-2">اضغط للاختيار أو اسحب الصور هنا</p>
                   <div className="text-xs text-stone space-y-1">
-                    <p>• Images are stored on the product</p>
-                    <p>• Variants no longer have separate images</p>
-                    <p>• PNG, JPG, GIF up to 5MB each</p>
+                    <p>• الصور محفوظة على المنتج نفسه</p>
+                    <p>• لا توجد صور منفصلة للأعمار</p>
+                    <p>• PNG أو JPG أو GIF حتى 5MB لكل صورة</p>
                   </div>
                 </label>
               </div>
@@ -838,7 +839,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
               {/* Images List */}
               {productImages.length > 0 && (
                 <div className="space-y-4">
-                  <h4 className="font-medium text-charcoal">Uploaded Images ({productImages.length})</h4>
+                  <h4 className="font-medium text-charcoal">الصور المرفوعة ({productImages.length})</h4>
                   {productImages.map((image, index) => (
                     <div key={index} className="border border-border rounded-lg p-4">
                       <div className="flex items-start space-x-4">
@@ -856,29 +857,29 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                                 ? 'bg-blue-100 text-blue-800' 
                                 : 'bg-purple-100 text-purple-800'
                             }`}>
-                              Product Image
+                              صورة المنتج
                             </span>
                             {image.is_primary && (
                               <span className="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">
-                                Primary
+                                أساسية
                               </span>
                             )}
                           </div>
 
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                              <label className="block text-sm font-medium text-charcoal mb-2">Alt Text</label>
+                              <label className="block text-sm font-medium text-charcoal mb-2">وصف الصورة</label>
                               <input
                                 type="text"
                                 value={image.alt_text}
                                 onChange={(e) => updateImage(index, 'alt_text', e.target.value)}
                                 className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige text-sm"
-                                placeholder="Image description"
+                                placeholder="وصف قصير للصورة"
                               />
                             </div>
 
                             <div>
-                              <label className="block text-sm font-medium text-charcoal mb-2">Sort Order</label>
+                              <label className="block text-sm font-medium text-charcoal mb-2">ترتيب العرض</label>
                               <input
                                 type="number"
                                 value={image.sort_order}
@@ -890,16 +891,16 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
 
                             {!image.is_general && (
                               <div>
-                                <label className="block text-sm font-medium text-charcoal mb-2">Variant</label>
+                                <label className="block text-sm font-medium text-charcoal mb-2">العمر</label>
                                 <select
                                   value={image.variant_id || ''}
                                   onChange={(e) => updateImage(index, 'variant_id', e.target.value)}
                                   className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige text-sm"
                                 >
-                                  <option value="">Select variant</option>
+                                  <option value="">اختر العمر</option>
                                   {variants.map(variant => (
                                     <option key={variant.id} value={variant.id}>
-                                      {variant.color_name} {variant.size_name}
+                                      {formatAgeLabel(variant.age_label)}
                                     </option>
                                   ))}
                                 </select>
@@ -907,7 +908,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                             )}
 
                             <div>
-                              <label className="block text-sm font-medium text-charcoal mb-2">Primary Image</label>
+                              <label className="block text-sm font-medium text-charcoal mb-2">الصورة الأساسية</label>
                               <div className="flex items-center space-x-2 mt-3">
                                 <input
                                   type="checkbox"
@@ -925,7 +926,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                                   }}
                                   className="rounded border-border text-soft-beige focus:ring-soft-beige"
                                 />
-                                <label className="text-sm text-stone">Set as primary image</label>
+                                <label className="text-sm text-stone">تعيين كصورة أساسية</label>
                               </div>
                             </div>
                           </div>
@@ -957,8 +958,8 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                 variant="outline"
                 disabled={isSubmitting}
               >
-                <ChevronLeft className="h-4 w-4 mr-2" />
-                Previous
+                <ChevronRight className="h-4 w-4 ml-2" />
+                السابق
               </Button>
             )}
           </div>
@@ -970,7 +971,7 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
               onClick={handleClose}
               disabled={isSubmitting}
             >
-              Cancel
+              إلغاء
             </Button>
 
             {currentStep < 3 && (
@@ -985,8 +986,8 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                 disabled={isSubmitting}
                 className="bg-soft-beige text-charcoal hover:bg-stone"
               >
-                {isSubmitting ? 'Saving...' : 'Save & Continue'}
-                <ChevronRight className="h-4 w-4 ml-2" />
+                {isSubmitting ? 'جاري الحفظ...' : 'حفظ ومتابعة'}
+                <ChevronLeft className="h-4 w-4 mr-2" />
               </Button>
             )}
 
@@ -996,8 +997,8 @@ export function AddProductModal({ isOpen, onClose }: AddProductModalProps) {
                 disabled={isSubmitting || productImages.length === 0}
                 className="bg-soft-beige text-charcoal hover:bg-stone"
               >
-                {isSubmitting ? 'Uploading...' : 'Complete Product'}
-                <Check className="h-4 w-4 ml-2" />
+                {isSubmitting ? 'جاري الرفع...' : 'إنهاء المنتج'}
+                <Check className="h-4 w-4 mr-2" />
               </Button>
             )}
           </div>

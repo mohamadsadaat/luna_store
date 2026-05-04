@@ -22,8 +22,10 @@ import { AddProductModal } from "@/components/admin/add-product-modal"
 import { CategoryModal } from "@/components/admin/category-modal"
 import { EditProductModal } from "@/components/admin/edit-product-modal"
 import { OrderModal } from "@/components/admin/order-modal"
-import { getOrders, Order, OrderFilters, getOrderStatusColor, formatOrderDate } from "@/lib/orders-api"
+import { getOrders, Order, formatOrderDate } from "@/lib/orders-api"
 import { API_BASE_URL } from "@/config/api"
+import { formatAgeLabel } from "@/lib/age-label"
+import { formatMoney } from "@/lib/money"
 
 interface DashboardStats {
   totalRevenue: number
@@ -398,7 +400,7 @@ export default function AdminDashboard() {
     try {
       const token = localStorage.getItem('auth_token')
       if (!token) {
-        setCategoriesError("Please login to continue")
+        setCategoriesError("يرجى تسجيل الدخول للمتابعة")
         return
       }
 
@@ -437,21 +439,21 @@ export default function AdminDashboard() {
       })
     } catch (error) {
       console.error('Error fetching categories:', error)
-      setCategoriesError("Failed to load categories. Please try again.")
+      setCategoriesError("تعذر تحميل التصنيفات. حاول مرة أخرى.")
     } finally {
       setCategoriesLoading(false)
     }
   }, [])
 
   const deleteCategory = async (categoryId: number, categoryName: string) => {
-    if (!confirm(`Are you sure you want to delete "${categoryName}"? This action cannot be undone.`)) {
+    if (!confirm(`هل أنت متأكد من حذف "${categoryName}"؟ لا يمكن التراجع عن هذه العملية.`)) {
       return
     }
 
     try {
       const token = localStorage.getItem('auth_token')
       if (!token) {
-        alert('Please login to continue')
+        alert('يرجى تسجيل الدخول للمتابعة')
         return
       }
 
@@ -472,12 +474,12 @@ export default function AdminDashboard() {
         try {
           const errorData = JSON.parse(errorText)
           if (errorData.message) {
-            alert(`Failed to delete category: ${errorData.message}`)
+            alert(`تعذر حذف التصنيف: ${errorData.message}`)
           } else {
-            alert(`Failed to delete category: Server error ${response.status}`)
+            alert(`تعذر حذف التصنيف: خطأ من الخادم ${response.status}`)
           }
         } catch {
-          alert(`Failed to delete category: Server error ${response.status}`)
+          alert(`تعذر حذف التصنيف: خطأ من الخادم ${response.status}`)
         }
         return
       }
@@ -486,18 +488,18 @@ export default function AdminDashboard() {
       console.log('✅ Category deleted successfully:', data)
 
       if (data.message) {
-        alert('Category deleted successfully!')
+        alert('تم حذف التصنيف بنجاح!')
         // Refresh categories list
         fetchCategories(categorySearch, categoriesPagination.current_page)
         // Dispatch event for any other components listening
         window.dispatchEvent(new CustomEvent('categoryDeleted'))
       } else {
-        alert('Category deleted successfully!')
+        alert('تم حذف التصنيف بنجاح!')
         fetchCategories(categorySearch, categoriesPagination.current_page)
       }
     } catch (error) {
       console.error('Delete category error:', error)
-      alert('Failed to delete category. Please check your connection and try again.')
+      alert('تعذر حذف التصنيف. تحقق من الاتصال وحاول مرة أخرى.')
     }
   }
 
@@ -514,7 +516,7 @@ export default function AdminDashboard() {
       console.log('✅ Recent orders fetched successfully:', orders)
     } catch (error) {
       console.error('❌ Error fetching recent orders:', error)
-      setRecentOrdersError(error instanceof Error ? error.message : 'Failed to fetch recent orders')
+      setRecentOrdersError(error instanceof Error ? error.message : 'تعذر تحميل الطلبات الأخيرة')
     } finally {
       setRecentOrdersLoading(false)
     }
@@ -548,7 +550,7 @@ export default function AdminDashboard() {
       console.log('✅ Order statistics calculated:', stats)
     } catch (error) {
       console.error('❌ Error fetching order statistics:', error)
-      setOrderStatsError(error instanceof Error ? error.message : 'Failed to fetch order statistics')
+      setOrderStatsError(error instanceof Error ? error.message : 'تعذر تحميل إحصائيات الطلبات')
     } finally {
       setOrderStatsLoading(false)
     }
@@ -587,7 +589,7 @@ export default function AdminDashboard() {
     try {
       const token = localStorage.getItem('auth_token')
       if (!token) {
-        setProductsError("Please login to continue")
+        setProductsError("يرجى تسجيل الدخول للمتابعة")
         return
       }
 
@@ -647,7 +649,7 @@ export default function AdminDashboard() {
 
     } catch (error) {
       console.error('❌ Error fetching products:', error)
-      setProductsError('Failed to fetch products. Please try again.')
+      setProductsError('تعذر تحميل المنتجات. حاول مرة أخرى.')
     } finally {
       setProductsLoading(false)
     }
@@ -736,14 +738,14 @@ export default function AdminDashboard() {
     console.log('✅ Product updated:', updatedProduct)
     // Here you could update the products list if needed
     // For now, we'll just show a success message
-    alert('Product updated successfully!')
+    alert('تم تحديث المنتج بنجاح!')
   }
 
   const reactivateProduct = async (product: any) => {
     try {
       const token = localStorage.getItem('auth_token')
       if (!token) {
-        throw new Error('No auth token found')
+        throw new Error('لم يتم العثور على رمز تسجيل الدخول')
       }
 
       console.log('🔄 Reactivating product:', product.id)
@@ -773,11 +775,11 @@ export default function AdminDashboard() {
       fetchProducts(productSearch, productStatusFilter, productCategoryFilter, productsPagination.current_page)
       
       // Show success message
-      alert('Product reactivated successfully!')
+      alert('تمت إعادة تفعيل المنتج بنجاح!')
 
     } catch (error) {
       console.error('Error reactivating product:', error)
-      alert(`Failed to reactivate product: ${error}`)
+      alert(`تعذر إعادة تفعيل المنتج: ${error}`)
     }
   }
 
@@ -792,7 +794,7 @@ export default function AdminDashboard() {
     try {
       const token = localStorage.getItem('auth_token')
       if (!token) {
-        throw new Error('No auth token found')
+        throw new Error('لم يتم العثور على رمز تسجيل الدخول')
       }
 
       console.log('📦 Archiving product:', deletingProduct.id)
@@ -826,11 +828,11 @@ export default function AdminDashboard() {
       fetchProducts(productSearch, productStatusFilter, productCategoryFilter, productsPagination.current_page)
       
       // Show success message
-      alert('Product archived successfully!')
+      alert('تمت أرشفة المنتج بنجاح!')
 
     } catch (error) {
       console.error('Error archiving product:', error)
-      alert(`Failed to archive product: ${error}`)
+      alert(`تعذر أرشفة المنتج: ${error}`)
     }
   }
 
@@ -843,7 +845,7 @@ export default function AdminDashboard() {
     try {
       const token = localStorage.getItem('auth_token')
       if (!token) {
-        throw new Error('No auth token found')
+        throw new Error('لم يتم العثور على رمز تسجيل الدخول')
       }
 
       console.log('📤 Creating variant for product:', productId, variantData)
@@ -957,7 +959,7 @@ export default function AdminDashboard() {
       })
     } catch (error) {
       console.error('Error fetching product sales:', error)
-      setSalesError("Failed to load sold products. Please try again.")
+      setSalesError("تعذر تحميل المنتجات المباعة. حاول مرة أخرى.")
     } finally {
       setSalesLoading(false)
     }
@@ -1043,11 +1045,44 @@ export default function AdminDashboard() {
     }
   }, [activeTab, categorySearch, fetchCategories])
 
+  const statusLabels: Record<string, string> = {
+    pending: "قيد الانتظار",
+    processing: "قيد المعالجة",
+    confirmed: "مؤكد",
+    preparing: "قيد التحضير",
+    shipped: "تم الشحن",
+    delivered: "تم التسليم",
+    cancelled: "ملغي",
+    active: "نشط",
+    inactive: "غير نشط",
+    draft: "مسودة",
+    archived: "مؤرشف",
+    "out-of-stock": "غير متوفر",
+  }
+
+  const genderLabels: Record<string, string> = {
+    boy: "أولاد",
+    girl: "بنات",
+    unisex: "للجنسين",
+  }
+
+  const translateStatus = (status?: string | null) => {
+    if (!status) return "غير محدد"
+    return statusLabels[status] || status
+  }
+
+  const translateGender = (gender?: string | null) => {
+    if (!gender) return "غير متوفر"
+    return genderLabels[gender] || gender
+  }
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case "pending":
         return "bg-yellow-100 text-yellow-800"
       case "processing":
+      case "confirmed":
+      case "preparing":
         return "bg-blue-100 text-blue-800"
       case "shipped":
         return "bg-purple-100 text-purple-800"
@@ -1057,7 +1092,10 @@ export default function AdminDashboard() {
         return "bg-red-100 text-red-800"
       case "active":
         return "bg-green-100 text-green-800"
+      case "draft":
+        return "bg-yellow-100 text-yellow-800"
       case "inactive":
+      case "archived":
         return "bg-gray-100 text-gray-800"
       case "out-of-stock":
         return "bg-red-100 text-red-800"
@@ -1067,8 +1105,7 @@ export default function AdminDashboard() {
   }
 
   const formatCurrency = (value: string | number | null | undefined) => {
-    const amount = Number(value ?? 0)
-    return `$${amount.toFixed(2)}`
+    return formatMoney(value, { decimals: 2, fallback: "غير متوفر" })
   }
 
   // Helper function to normalize order data between mock and API formats
@@ -1080,7 +1117,7 @@ export default function AdminDashboard() {
         ...order,
         orderNumber: order.order_number,
         customerName: order.customer_name,
-        customerEmail: order.customer_phone || 'No email', // API doesn't have email, use phone
+        customerEmail: order.customer_phone || 'لا يوجد رقم هاتف',
         date: order.placed_at || order.created_at
       }
     } else {
@@ -1118,41 +1155,41 @@ export default function AdminDashboard() {
   const cancelledOrders = orderCounts.cancelled_orders_count
 
   const dashboardTabs = [
-    { id: "overview", name: "Overview", hint: "Pulse", icon: TrendingUp },
-    { id: "orders", name: "Orders", hint: "Fulfillment", icon: ShoppingCart },
-    { id: "products", name: "Products", hint: "Catalog", icon: Package },
-    { id: "categories", name: "Categories", hint: "Structure", icon: Package },
-    { id: "collections", name: "Collections", hint: "Groups", icon: Package },
-    { id: "inventory", name: "Inventory Management", hint: "Stock", icon: Package },
+    { id: "overview", name: "نظرة عامة", hint: "المؤشرات", icon: TrendingUp },
+    { id: "orders", name: "الطلبات", hint: "المتابعة", icon: ShoppingCart },
+    { id: "products", name: "المنتجات", hint: "الكتالوج", icon: Package },
+    { id: "categories", name: "التصنيفات", hint: "التنظيم", icon: Package },
+    { id: "collections", name: "المجموعات", hint: "العروض", icon: Package },
+    { id: "inventory", name: "إدارة المخزون", hint: "الكمية", icon: Package },
   ] as const
 
   const overviewStats = [
     {
-      label: "Revenue",
-      value: `$${new Intl.NumberFormat('en-US').format(mockStats.totalRevenue)}`,
+      label: "الإيرادات",
+      value: formatMoney(mockStats.totalRevenue, { decimals: 0 }),
       change: "+12%",
-      detail: "$5,234 vs last month",
+      detail: `${formatMoney(5234, { decimals: 0 })} مقارنة بالشهر الماضي`,
       icon: DollarSign,
       iconClassName: "bg-emerald-100 text-emerald-700",
       changeClassName: "text-emerald-600",
     },
     {
-      label: "Orders",
+      label: "الطلبات",
       value: `${totalOrdersCount}`,
-      detail: "Total across all order statuses",
+      detail: "الإجمالي حسب جميع حالات الطلب",
       icon: ShoppingCart,
       iconClassName: "bg-sky-100 text-sky-700",
       breakdown: [
-        { label: "Other", value: otherOrdersCount },
-        { label: "Completed", value: deliveredOrders },
-        { label: "Cancelled", value: cancelledOrders },
+        { label: "أخرى", value: otherOrdersCount },
+        { label: "مكتملة", value: deliveredOrders },
+        { label: "ملغية", value: cancelledOrders },
       ],
     },
     {
-      label: "Products",
+      label: "المنتجات",
       value: `${mockStats.totalProducts}`,
-      change: `${mockStats.lowStockItems} low`,
-      detail: "Catalog health is stable",
+      change: `${mockStats.lowStockItems} منخفضة`,
+      detail: "حالة الكتالوج مستقرة",
       icon: Package,
       iconClassName: "bg-amber-100 text-amber-700",
       changeClassName: "text-amber-600",
@@ -1169,7 +1206,7 @@ export default function AdminDashboard() {
               className="h-11 rounded-full bg-charcoal px-6 text-sm font-medium text-warm-white hover:bg-charcoal/90"
             >
               <Plus className="mr-2 h-4 w-4" />
-              Add product
+              إضافة منتج
             </Button>
             <Link href="/admin/orders" className="sm:inline-flex">
               <Button
@@ -1177,7 +1214,7 @@ export default function AdminDashboard() {
                 className="h-11 w-full rounded-full border-soft-beige/50 bg-warm-white/80 px-6 text-sm font-medium text-charcoal hover:bg-soft-beige/10 sm:w-auto"
               >
                 <Truck className="mr-2 h-4 w-4" />
-                Open orders board
+                فتح لوحة الطلبات
               </Button>
             </Link>
           </div>
@@ -1270,8 +1307,8 @@ export default function AdminDashboard() {
               <div className="rounded-3xl border border-border bg-warm-white p-5 sm:p-6">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">Operations</p>
-                    <h3 className="mt-2 text-2xl font-semibold tracking-tight text-charcoal">Recent orders</h3>
+                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">العمليات</p>
+                    <h3 className="mt-2 text-2xl font-semibold tracking-tight text-charcoal">الطلبات الأخيرة</h3>
                   </div>
                   <div className="flex flex-col gap-3 sm:flex-row">
                     <Button
@@ -1280,11 +1317,11 @@ export default function AdminDashboard() {
                       onClick={() => setIsOrderModalOpen(true)}
                       className="rounded-full bg-charcoal px-4 text-warm-white hover:bg-charcoal/90"
                     >
-                      Create order
+                      إنشاء طلب
                     </Button>
                     <Link href="/admin/orders" className="sm:inline-flex">
                       <Button variant="outline" size="sm" className="w-full rounded-full border-soft-beige/50 sm:w-auto">
-                        View all
+                        عرض الكل
                       </Button>
                     </Link>
                   </div>
@@ -1294,18 +1331,18 @@ export default function AdminDashboard() {
                   {recentOrdersLoading ? (
                     <div className="text-center py-8">
                       <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-soft-beige" />
-                      <p className="text-stone">Loading recent orders...</p>
+                      <p className="text-stone">جاري تحميل الطلبات الأخيرة...</p>
                     </div>
                   ) : recentOrdersError ? (
                     <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-center">
                       <p className="text-sm text-red-600">{recentOrdersError}</p>
                       <Button onClick={fetchRecentOrders} variant="outline" className="mt-3 rounded-full border-red-200 text-sm">
-                        Try again
+                        حاول مرة أخرى
                       </Button>
                     </div>
                   ) : recentOrders.length === 0 ? (
                     <div className="text-center py-8">
-                      <p className="text-stone">No recent orders found</p>
+                      <p className="text-stone">لا توجد طلبات حديثة</p>
                     </div>
                   ) : (
                     recentOrders.map((order) => {
@@ -1319,7 +1356,7 @@ export default function AdminDashboard() {
                             <p className="text-xs text-stone">{normalizedOrder.customerEmail}</p>
                           </div>
                           <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${getStatusColor(order.status)}`}>
-                            {order.status}
+                            {translateStatus(order.status)}
                           </span>
                         </div>
                         <div className="mt-3 flex items-center justify-between">
@@ -1336,28 +1373,28 @@ export default function AdminDashboard() {
                   {recentOrdersLoading ? (
                     <div className="text-center py-8">
                       <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-soft-beige" />
-                      <p className="text-stone">Loading recent orders...</p>
+                      <p className="text-stone">جاري تحميل الطلبات الأخيرة...</p>
                     </div>
                   ) : recentOrdersError ? (
                     <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-center">
                       <p className="text-sm text-red-600">{recentOrdersError}</p>
                       <Button onClick={fetchRecentOrders} variant="outline" className="mt-3 rounded-full border-red-200 text-sm">
-                        Try again
+                        حاول مرة أخرى
                       </Button>
                     </div>
                   ) : recentOrders.length === 0 ? (
                     <div className="text-center py-8">
-                      <p className="text-stone">No recent orders found</p>
+                      <p className="text-stone">لا توجد طلبات حديثة</p>
                     </div>
                   ) : (
                     <table className="w-full">
                       <thead>
                         <tr className="border-b border-border">
-                          <th className="px-4 py-3 text-left text-sm font-medium text-stone">Order #</th>
-                          <th className="px-4 py-3 text-left text-sm font-medium text-stone">Customer</th>
-                          <th className="px-4 py-3 text-left text-sm font-medium text-stone">Items</th>
-                          <th className="px-4 py-3 text-left text-sm font-medium text-stone">Total</th>
-                          <th className="px-4 py-3 text-left text-sm font-medium text-stone">Status</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-stone">رقم الطلب</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-stone">العميل</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-stone">القطع</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-stone">الإجمالي</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium text-stone">الحالة</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1376,7 +1413,7 @@ export default function AdminDashboard() {
                             <td className="px-4 py-4 text-sm text-charcoal">{formatCurrency(order.total)}</td>
                             <td className="px-4 py-4">
                               <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${getStatusColor(order.status)}`}>
-                                {order.status}
+                                {translateStatus(order.status)}
                               </span>
                             </td>
                           </tr>
@@ -1390,10 +1427,10 @@ export default function AdminDashboard() {
               <div className="rounded-3xl border border-border bg-warm-white p-5 sm:p-6">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">Sales</p>
-                    <h3 className="mt-2 text-2xl font-semibold tracking-tight text-charcoal">Sold products and variant details</h3>
+                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">المبيعات</p>
+                    <h3 className="mt-2 text-2xl font-semibold tracking-tight text-charcoal">المنتجات المباعة وتفاصيل الأعمار</h3>
                     <p className="mt-2 max-w-2xl text-sm leading-7 text-stone">
-                      Live data from the sales endpoint showing sold units, remaining stock, and full variant-level breakdown.
+                      بيانات مباشرة توضح القطع المباعة، الكمية المتبقية، وتفاصيل كل عمر.
                     </p>
                   </div>
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-soft-beige/15 text-charcoal">
@@ -1404,32 +1441,32 @@ export default function AdminDashboard() {
                 {salesLoading ? (
                   <div className="py-12 text-center">
                     <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-soft-beige" />
-                    <p className="text-stone">Loading sold products...</p>
+                    <p className="text-stone">جاري تحميل المنتجات المباعة...</p>
                   </div>
                 ) : salesError ? (
                   <div className="mt-6 rounded-3xl border border-red-200 bg-red-50 p-6 text-center">
                     <p className="text-sm text-red-600">{salesError}</p>
                     <Button onClick={fetchProductSales} variant="outline" className="mt-4 rounded-full border-red-200">
-                      Try again
+                      حاول مرة أخرى
                     </Button>
                   </div>
                 ) : (
                   <>
                     <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                       <div className="rounded-2xl border border-border bg-cream/50 p-4">
-                        <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone">Products count</p>
+                        <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone">عدد المنتجات</p>
                         <p className="mt-2 text-2xl font-semibold text-charcoal">{salesSummary.total_products}</p>
                       </div>
                       <div className="rounded-2xl border border-border bg-cream/50 p-4">
-                        <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone">Variants</p>
+                        <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone">الأعمار</p>
                         <p className="mt-2 text-2xl font-semibold text-charcoal">{salesSummary.total_variants}</p>
                       </div>
                       <div className="rounded-2xl border border-border bg-cream/50 p-4">
-                        <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone">Items Sold</p>
+                        <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone">القطع المباعة</p>
                         <p className="mt-2 text-2xl font-semibold text-charcoal">{salesSummary.total_items_sold}</p>
                       </div>
                       <div className="rounded-2xl border border-border bg-cream/50 p-4">
-                        <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone">Remaining</p>
+                        <p className="text-xs font-medium uppercase tracking-[0.18em] text-stone">المتبقي</p>
                         <p className="mt-2 text-2xl font-semibold text-charcoal">{salesSummary.total_items_remaining}</p>
                       </div>
                     </div>
@@ -1437,8 +1474,8 @@ export default function AdminDashboard() {
                     {salesProducts.length === 0 ? (
                       <div className="mt-6 rounded-3xl border border-border bg-cream/40 p-8 text-center">
                         <Package className="mx-auto mb-4 h-12 w-12 text-stone" />
-                        <h4 className="text-lg font-semibold text-charcoal">No sold products yet</h4>
-                        <p className="mt-2 text-sm text-stone">Once sales start coming in, product and variant totals will appear here.</p>
+                        <h4 className="text-lg font-semibold text-charcoal">لا توجد منتجات مباعة بعد</h4>
+                        <p className="mt-2 text-sm text-stone">عند وصول أول مبيعات ستظهر هنا أرقام المنتجات وتفاصيل الأعمار.</p>
                       </div>
                     ) : (
                       <div className="mt-6 space-y-4">
@@ -1449,32 +1486,32 @@ export default function AdminDashboard() {
                                 <div className="flex flex-wrap items-center gap-2">
                                   <h4 className="text-xl font-semibold tracking-tight text-charcoal">{product.name}</h4>
                                   <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-medium ${getStatusColor(product.status)}`}>
-                                    {product.status}
+                                    {translateStatus(product.status)}
                                   </span>
                                 </div>
-                                <p className="mt-1 text-xs text-stone">Slug: {product.slug}</p>
+                                <p className="mt-1 text-xs text-stone">الرابط: {product.slug}</p>
                                 <div className="mt-3 flex flex-wrap gap-2 text-xs text-stone">
-                                  <span className="rounded-full bg-white px-3 py-1">Brand: {product.brand || "N/A"}</span>
-                                  <span className="rounded-full bg-white px-3 py-1">Gender: {product.gender || "N/A"}</span>
-                                  <span className="rounded-full bg-white px-3 py-1">Base Price: {formatCurrency(product.base_price)}</span>
+                                  <span className="rounded-full bg-white px-3 py-1">العلامة: {product.brand || "غير متوفر"}</span>
+                                  <span className="rounded-full bg-white px-3 py-1">الجنس: {translateGender(product.gender)}</span>
+                                  <span className="rounded-full bg-white px-3 py-1">السعر الأساسي: {formatCurrency(product.base_price)}</span>
                                 </div>
                               </div>
 
                               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                                 <div className="rounded-2xl bg-white px-4 py-3">
-                                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Sold</p>
+                                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">مباع</p>
                                   <p className="mt-1 text-xl font-semibold text-charcoal">{product.total_sold}</p>
                                 </div>
                                 <div className="rounded-2xl bg-white px-4 py-3">
-                                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Remaining</p>
+                                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">متبقي</p>
                                   <p className="mt-1 text-xl font-semibold text-charcoal">{product.total_remaining}</p>
                                 </div>
                                 <div className="rounded-2xl bg-white px-4 py-3">
-                                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Variants</p>
+                                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">الأعمار</p>
                                   <p className="mt-1 text-xl font-semibold text-charcoal">{product.variants_count}</p>
                                 </div>
                                 <div className="rounded-2xl bg-white px-4 py-3">
-                                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Product ID</p>
+                                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">رقم المنتج</p>
                                   <p className="mt-1 text-xl font-semibold text-charcoal">{product.id}</p>
                                 </div>
                               </div>
@@ -1482,8 +1519,8 @@ export default function AdminDashboard() {
 
                             <div className="mt-5">
                               <div className="flex items-center justify-between">
-                                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">Variants</p>
-                                <span className="text-xs text-stone">{product.variants.length} items</span>
+                                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">الأعمار</p>
+                                <span className="text-xs text-stone">{product.variants.length} عنصر</span>
                               </div>
 
                               <div className="mt-3 space-y-3">
@@ -1492,31 +1529,31 @@ export default function AdminDashboard() {
                                     <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                                       <div>
                                         <h5 className="text-sm font-semibold text-charcoal">
-                                          {variant.age_label}
+                                          {formatAgeLabel(variant.age_label)}
                                         </h5>
-                                        <p className="mt-1 text-xs text-stone">Age: {variant.age_label}</p>
+                                        <p className="mt-1 text-xs text-stone">العمر: {formatAgeLabel(variant.age_label)}</p>
                                         <p className="mt-1 text-xs text-stone">SKU: {variant.sku}</p>
                                       </div>
 
                                       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
                                         <div className="rounded-2xl bg-cream/40 px-3 py-2">
-                                          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Price</p>
+                                          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">السعر</p>
                                           <p className="mt-1 text-sm font-semibold text-charcoal">{formatCurrency(product.base_price)}</p>
                                         </div>
                                         <div className="rounded-2xl bg-cream/40 px-3 py-2">
-                                          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">On Hand</p>
+                                          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">المخزون</p>
                                           <p className="mt-1 text-sm font-semibold text-charcoal">{variant.quantity_on_hand}</p>
                                         </div>
                                         <div className="rounded-2xl bg-cream/40 px-3 py-2">
-                                          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Reserved</p>
+                                          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">محجوز</p>
                                           <p className="mt-1 text-sm font-semibold text-charcoal">{variant.quantity_reserved || 0}</p>
                                         </div>
                                         <div className="rounded-2xl bg-cream/40 px-3 py-2">
-                                          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Available</p>
+                                          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">متوفر</p>
                                           <p className="mt-1 text-sm font-semibold text-charcoal">{variant.available_quantity}</p>
                                         </div>
                                         <div className="rounded-2xl bg-cream/40 px-3 py-2">
-                                          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">Sold</p>
+                                          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-stone">مباع</p>
                                           <p className="mt-1 text-sm font-semibold text-charcoal">{variant.total_sold}</p>
                                         </div>
                                       </div>
@@ -1542,15 +1579,15 @@ export default function AdminDashboard() {
             <div className="rounded-3xl border border-border bg-warm-white p-6 sm:p-8">
               <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">Orders</p>
-                  <h2 className="mt-2 text-3xl font-semibold tracking-tight text-charcoal">Use the dedicated order board for detailed fulfillment work.</h2>
+                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">الطلبات</p>
+                  <h2 className="mt-2 text-3xl font-semibold tracking-tight text-charcoal">استخدم لوحة الطلبات المخصصة لمتابعة الطلبات بالتفصيل.</h2>
                   <p className="mt-3 max-w-xl text-sm leading-7 text-stone">
-                    The full orders workspace already includes stronger filtering and status workflows. This landing state now guides mobile users cleanly into that page.
+                    تحتوي صفحة الطلبات على فلاتر أوضح وأدوات لتحديث الحالات، وتعمل بشكل أفضل لمتابعة الطلبات من الهاتف أو الكمبيوتر.
                   </p>
                   <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                     <Link href="/admin/orders" className="sm:inline-flex">
                       <Button className="h-11 w-full rounded-full bg-charcoal px-6 text-warm-white hover:bg-charcoal/90 sm:w-auto">
-                        Open orders board
+                        فتح لوحة الطلبات
                       </Button>
                     </Link>
                     <Button
@@ -1558,7 +1595,7 @@ export default function AdminDashboard() {
                       onClick={() => setIsOrderModalOpen(true)}
                       className="h-11 rounded-full border-soft-beige/50 px-6"
                     >
-                      Create order
+                      إنشاء طلب
                     </Button>
                   </div>
                 </div>
@@ -1567,27 +1604,27 @@ export default function AdminDashboard() {
                   {orderStatsLoading ? (
                     <div className="col-span-3 flex items-center justify-center py-8">
                       <div className="w-6 h-6 border-2 border-soft-beige border-t-transparent rounded-full animate-spin mr-3"></div>
-                      <span className="text-stone">Loading order statistics...</span>
+                      <span className="text-stone">جاري تحميل إحصائيات الطلبات...</span>
                     </div>
                   ) : orderStatsError ? (
                     <div className="col-span-3 text-center py-4">
                       <div className="text-red-600 text-sm mb-2">{orderStatsError}</div>
                       <Button onClick={fetchOrderStatistics} variant="outline" size="sm">
-                        Try Again
+                        حاول مرة أخرى
                       </Button>
                     </div>
                   ) : (
                     <>
                       <div className="rounded-2xl bg-cream/60 p-4">
-                        <p className="text-sm font-medium text-stone">Pending</p>
+                        <p className="text-sm font-medium text-stone">قيد الانتظار</p>
                         <p className="mt-2 text-3xl font-semibold text-charcoal">{orderStatistics.pending}</p>
                       </div>
                       <div className="rounded-2xl bg-cream/60 p-4">
-                        <p className="text-sm font-medium text-stone">Shipped</p>
+                        <p className="text-sm font-medium text-stone">تم الشحن</p>
                         <p className="mt-2 text-3xl font-semibold text-charcoal">{orderStatistics.shipped}</p>
                       </div>
                       <div className="rounded-2xl bg-cream/60 p-4">
-                        <p className="text-sm font-medium text-stone">Delivered</p>
+                        <p className="text-sm font-medium text-stone">تم التسليم</p>
                         <p className="mt-2 text-3xl font-semibold text-charcoal">{orderStatistics.delivered}</p>
                       </div>
                     </>
@@ -1605,17 +1642,17 @@ export default function AdminDashboard() {
             <div className="rounded-3xl border border-border bg-warm-white p-5 sm:p-6">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">Catalog</p>
-                  <h3 className="mt-2 text-2xl font-semibold tracking-tight text-charcoal">Inventory management</h3>
+                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">الكتالوج</p>
+                  <h3 className="mt-2 text-2xl font-semibold tracking-tight text-charcoal">إدارة المنتجات</h3>
                   <p className="mt-2 text-sm text-stone">
-                    {productsPagination.total} products found. Filters and actions stack cleanly on mobile for faster catalog work.
+                    تم العثور على {productsPagination.total} منتج. يمكنك البحث والتصفية وإدارة المنتجات بسهولة.
                   </p>
                 </div>
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <Link href="/admin/inventory" className="sm:inline-flex">
                     <Button variant="outline" className="h-11 rounded-full border-soft-beige/50 px-6">
                       <Package className="h-4 w-4" />
-                      Open inventory
+                      فتح المخزون
                     </Button>
                   </Link>
                   <Button 
@@ -1623,7 +1660,7 @@ export default function AdminDashboard() {
                     className="h-11 rounded-full bg-charcoal px-6 text-warm-white hover:bg-charcoal/90"
                   >
                     <Plus className="mr-2 h-4 w-4" />
-                    Add product
+                    إضافة منتج
                   </Button>
                 </div>
               </div>
@@ -1638,7 +1675,7 @@ export default function AdminDashboard() {
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-stone" />
                     <input
                       type="text"
-                      placeholder="Search products..."
+                      placeholder="ابحث عن المنتجات..."
                       value={productSearch}
                       onChange={(e) => setProductSearch(e.target.value)}
                       className="w-full pl-10 pr-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
@@ -1651,10 +1688,10 @@ export default function AdminDashboard() {
                     onChange={(e) => setProductStatusFilter(e.target.value)}
                     className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
                   >
-                    <option value="">All Status</option>
-                    <option value="draft">Draft</option>
-                    <option value="active">Active</option>
-                    <option value="archived">Archived</option>
+                    <option value="">كل الحالات</option>
+                    <option value="draft">مسودة</option>
+                    <option value="active">نشط</option>
+                    <option value="archived">مؤرشف</option>
                   </select>
 
                   {/* Category Filter */}
@@ -1663,7 +1700,7 @@ export default function AdminDashboard() {
                     onChange={(e) => setProductCategoryFilter(e.target.value)}
                     className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
                   >
-                    <option value="">All Categories</option>
+                    <option value="">كل التصنيفات</option>
                     {categories.map(category => (
                       <option key={category.id} value={category.id}>
                         {category.name}
@@ -1679,25 +1716,25 @@ export default function AdminDashboard() {
               {productsLoading ? (
                 <div className="p-8 text-center">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-soft-beige mx-auto mb-4"></div>
-                  <p className="text-stone">Loading products...</p>
+                  <p className="text-stone">جاري تحميل المنتجات...</p>
                 </div>
               ) : productsError ? (
                 <div className="p-8 text-center">
                   <p className="text-red-500 mb-4">{productsError}</p>
                   <Button onClick={() => fetchProducts(productSearch, productStatusFilter, productCategoryFilter, 1)}>
-                    Try Again
+                    حاول مرة أخرى
                   </Button>
                 </div>
               ) : products.length === 0 ? (
                 <div className="p-8 text-center">
                   <Package className="h-16 w-16 text-stone mx-auto mb-4" />
                   <h3 className="text-xl font-medium text-charcoal mb-2">
-                    {productSearch || productStatusFilter || productCategoryFilter ? 'No Products Found' : 'No Products Yet'}
+                    {productSearch || productStatusFilter || productCategoryFilter ? 'لا توجد منتجات مطابقة' : 'لا توجد منتجات بعد'}
                   </h3>
                   <p className="text-stone mb-6">
                     {productSearch || productStatusFilter || productCategoryFilter
-                      ? 'Try adjusting your search or filters'
-                      : 'Create your first product to get started'
+                      ? 'جرّب تعديل البحث أو الفلاتر'
+                      : 'أنشئ أول منتج للبدء'
                     }
                   </p>
                   {!productSearch && !productStatusFilter && !productCategoryFilter && (
@@ -1706,7 +1743,7 @@ export default function AdminDashboard() {
                       className="bg-soft-beige text-charcoal hover:bg-stone"
                     >
                       <Plus className="h-4 w-4 mr-2" />
-                      Create First Product
+                      إنشاء أول منتج
                     </Button>
                   )}
                 </div>
@@ -1716,14 +1753,14 @@ export default function AdminDashboard() {
                     <table className="w-full min-w-[800px]">
                       <thead>
                         <tr className="border-b border-border">
-                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone">Product</th>
-                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone hidden sm:table-cell">Category</th>
-                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone">Price</th>
-                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone hidden md:table-cell">Gender</th>
-                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone hidden lg:table-cell">Variants</th>
-                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone">Status</th>
-                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone hidden sm:table-cell">Updated</th>
-                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone">Actions</th>
+                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone">المنتج</th>
+                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone hidden sm:table-cell">التصنيف</th>
+                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone">السعر</th>
+                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone hidden md:table-cell">الجنس</th>
+                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone hidden lg:table-cell">الأعمار</th>
+                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone">الحالة</th>
+                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone hidden sm:table-cell">آخر تحديث</th>
+                          <th className="text-left py-3 px-2 sm:px-4 text-xs sm:text-sm font-medium text-stone">الإجراءات</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1758,21 +1795,21 @@ export default function AdminDashboard() {
                                   <p className="text-xs sm:text-sm text-charcoal font-medium truncate">{product.name}</p>
                                   <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-2">
                                     {product.is_featured && (
-                                      <span className="text-xs text-amber-600">Featured</span>
+                                      <span className="text-xs text-amber-600">مميز</span>
                                     )}
-                                    <span className="text-xs text-stone hidden sm:inline">{product.category?.name || 'N/A'}</span>
+                                    <span className="text-xs text-stone hidden sm:inline">{product.category?.name || 'غير متوفر'}</span>
                                   </div>
                                 </div>
                               </div>
                             </td>
                             <td className="py-3 px-2 sm:px-4 text-xs sm:text-sm text-stone hidden sm:table-cell">
-                              {product.category?.name || 'N/A'}
+                              {product.category?.name || 'غير متوفر'}
                             </td>
                             <td className="py-3 px-2 sm:px-4 text-xs sm:text-sm text-charcoal">
-                              {product.base_price ? `$${product.base_price}` : 'N/A'}
+                              {product.base_price ? formatCurrency(product.base_price) : 'غير متوفر'}
                             </td>
                             <td className="py-3 px-2 sm:px-4 text-xs sm:text-sm text-stone capitalize hidden md:table-cell">
-                              {product.gender}
+                              {translateGender(product.gender)}
                             </td>
                             <td className="py-3 px-2 sm:px-4 hidden lg:table-cell">
                               <div className="space-y-1">
@@ -1780,7 +1817,7 @@ export default function AdminDashboard() {
                                   <>
                                     {product.variants.slice(0, 2).map((variant, idx) => (
                                       <div key={idx} className="text-xs">
-                                        <span className="text-stone">{variant.age_label}</span>
+                                        <span className="text-stone">{formatAgeLabel(variant.age_label)}</span>
                                         <span className={`ml-2 ${
                                           variant.available_quantity === 0 
                                             ? 'text-red-600' : 
@@ -1792,11 +1829,11 @@ export default function AdminDashboard() {
                                       </div>
                                     ))}
                                     {product.variants.length > 2 && (
-                                      <div className="text-xs text-stone">+{product.variants.length - 2} more</div>
+                                      <div className="text-xs text-stone">+{product.variants.length - 2} أكثر</div>
                                     )}
                                   </>
                                 ) : (
-                                  <span className="text-xs text-stone">No variants</span>
+                                  <span className="text-xs text-stone">لا توجد أعمار</span>
                                 )}
                               </div>
                             </td>
@@ -1808,7 +1845,7 @@ export default function AdminDashboard() {
                                   ? 'bg-yellow-100 text-yellow-800'
                                   : 'bg-gray-100 text-gray-800'
                               }`}>
-                                {product.status}
+                                {translateStatus(product.status)}
                               </span>
                             </td>
                             <td className="py-3 px-2 sm:px-4 text-xs sm:text-sm text-stone hidden sm:table-cell">
@@ -1853,10 +1890,10 @@ export default function AdminDashboard() {
                         disabled={productsPagination.current_page === 1}
                         onClick={() => fetchProducts(productSearch, productStatusFilter, productCategoryFilter, productsPagination.current_page - 1)}
                       >
-                        Previous
+                        السابق
                       </Button>
                       <span className="text-sm text-stone">
-                        Page {productsPagination.current_page} of {productsPagination.last_page}
+                        الصفحة {productsPagination.current_page} من {productsPagination.last_page}
                       </span>
                       <Button
                         variant="outline"
@@ -1864,7 +1901,7 @@ export default function AdminDashboard() {
                         disabled={productsPagination.current_page === productsPagination.last_page}
                         onClick={() => fetchProducts(productSearch, productStatusFilter, productCategoryFilter, productsPagination.current_page + 1)}
                       >
-                        Next
+                        التالي
                       </Button>
                     </div>
                   )}
@@ -1880,10 +1917,10 @@ export default function AdminDashboard() {
             <div className="rounded-3xl border border-border bg-warm-white p-5 sm:p-6">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">Structure</p>
-                  <h3 className="mt-2 text-2xl font-semibold tracking-tight text-charcoal">Category management</h3>
+                  <p className="text-xs font-semibold uppercase tracking-[0.22em] text-stone">التنظيم</p>
+                  <h3 className="mt-2 text-2xl font-semibold tracking-tight text-charcoal">إدارة التصنيفات</h3>
                   <p className="mt-2 text-sm text-stone">
-                    {categoriesPagination.total} categories found. Cards already collapse naturally on small screens.
+                    تم العثور على {categoriesPagination.total} تصنيف. تظهر البطاقات بشكل مناسب على الشاشات الصغيرة.
                   </p>
                 </div>
                 <Button 
@@ -1891,7 +1928,7 @@ export default function AdminDashboard() {
                   className="h-11 rounded-full bg-charcoal px-6 text-warm-white hover:bg-charcoal/90"
                 >
                   <Plus className="mr-2 h-4 w-4" />
-                  Create category
+                  إنشاء تصنيف
                 </Button>
               </div>
             </div>
@@ -1902,7 +1939,7 @@ export default function AdminDashboard() {
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-stone" />
                 <input
                   type="text"
-                  placeholder="Search categories..."
+                  placeholder="ابحث عن التصنيفات..."
                   value={categorySearch}
                   onChange={(e) => setCategorySearch(e.target.value)}
                   className="w-full pl-10 pr-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
@@ -1915,25 +1952,25 @@ export default function AdminDashboard() {
               {categoriesLoading ? (
                 <div className="p-8 text-center">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-soft-beige mx-auto mb-4"></div>
-                  <p className="text-stone">Loading categories...</p>
+                  <p className="text-stone">جاري تحميل التصنيفات...</p>
                 </div>
               ) : categoriesError ? (
                 <div className="p-8 text-center">
                   <p className="text-red-500 mb-4">{categoriesError}</p>
                   <Button onClick={() => fetchCategories(categorySearch, 1)}>
-                    Try Again
+                    حاول مرة أخرى
                   </Button>
                 </div>
               ) : categories.length === 0 ? (
                 <div className="p-8 text-center">
                   <Package className="h-16 w-16 text-stone mx-auto mb-4" />
                   <h3 className="text-xl font-medium text-charcoal mb-2">
-                    {categorySearch ? 'No Categories Found' : 'No Categories Yet'}
+                    {categorySearch ? 'لا توجد تصنيفات مطابقة' : 'لا توجد تصنيفات بعد'}
                   </h3>
                   <p className="text-stone mb-6">
                     {categorySearch 
-                      ? 'Try adjusting your search terms'
-                      : 'Create your first category to organize your products'
+                      ? 'جرّب تعديل كلمات البحث'
+                      : 'أنشئ أول تصنيف لتنظيم المنتجات'
                     }
                   </p>
                   {!categorySearch && (
@@ -1942,7 +1979,7 @@ export default function AdminDashboard() {
                       className="bg-soft-beige text-charcoal hover:bg-stone"
                     >
                       <Plus className="h-4 w-4 mr-2" />
-                      Create First Category
+                      إنشاء أول تصنيف
                     </Button>
                   )}
                 </div>
@@ -1975,19 +2012,19 @@ export default function AdminDashboard() {
                               ? 'bg-green-100 text-green-800' 
                               : 'bg-gray-100 text-gray-800'
                           }`}>
-                            {category.is_active ? 'Active' : 'Inactive'}
+                            {category.is_active ? 'نشط' : 'غير نشط'}
                           </span>
                         </div>
                         
                         <div className="space-y-1 text-sm text-stone">
-                          <p>Slug: {category.slug}</p>
-                          <p>Products: {category.products_count}</p>
-                          <p>Sort Order: {category.sort_order}</p>
+                          <p>الرابط: {category.slug}</p>
+                          <p>المنتجات: {category.products_count}</p>
+                          <p>ترتيب العرض: {category.sort_order}</p>
                         </div>
                         
                         <div className="mt-3 pt-3 border-t border-border flex justify-between items-center">
                           <span className="text-xs text-stone">
-                            Created: {new Date(category.created_at).toLocaleDateString()}
+                            تم الإنشاء: {new Date(category.created_at).toLocaleDateString()}
                           </span>
                           <div className="flex space-x-2">
                             <Button 
@@ -2026,10 +2063,10 @@ export default function AdminDashboard() {
                   disabled={categoriesPagination.current_page === 1}
                   onClick={() => fetchCategories(categorySearch, categoriesPagination.current_page - 1)}
                 >
-                  Previous
+                  السابق
                 </Button>
                 <span className="text-sm text-stone">
-                  Page {categoriesPagination.current_page} of {categoriesPagination.last_page}
+                  الصفحة {categoriesPagination.current_page} من {categoriesPagination.last_page}
                 </span>
                 <Button
                   variant="outline"
@@ -2037,7 +2074,7 @@ export default function AdminDashboard() {
                   disabled={categoriesPagination.current_page === categoriesPagination.last_page}
                   onClick={() => fetchCategories(categorySearch, categoriesPagination.current_page + 1)}
                 >
-                  Next
+                  التالي
                 </Button>
               </div>
             )}
@@ -2051,15 +2088,15 @@ export default function AdminDashboard() {
               <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-purple-100 text-purple-600">
                 <Package className="h-10 w-10" />
               </div>
-              <h3 className="mt-6 text-2xl font-semibold tracking-tight text-charcoal">Collection Management</h3>
+              <h3 className="mt-6 text-2xl font-semibold tracking-tight text-charcoal">إدارة المجموعات</h3>
               <p className="mt-3 text-sm leading-7 text-stone">
-                Organize your products into collections for better categorization and marketing. Create themed groups to showcase related products together.
+                نظّم المنتجات ضمن مجموعات لتسهيل العرض والتسويق، واجمع المنتجات المتشابهة في مكان واحد.
               </p>
               <Button 
                 onClick={() => window.open('/admin/collections', '_blank')}
                 className="mt-6 rounded-full border-soft-beige/50 px-6"
               >
-                Manage Collections
+                إدارة المجموعات
               </Button>
             </div>
           </div>
@@ -2071,12 +2108,12 @@ export default function AdminDashboard() {
               <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-blue-100 text-blue-600">
                 <Users className="h-10 w-10" />
               </div>
-              <h3 className="mt-6 text-2xl font-semibold tracking-tight text-charcoal">Customer Management</h3>
+              <h3 className="mt-6 text-2xl font-semibold tracking-tight text-charcoal">إدارة العملاء</h3>
               <p className="mt-3 text-sm leading-7 text-stone">
-                View and manage customer information, order history, and account details. Customer management tools will be available here soon.
+                عرض وإدارة بيانات العملاء وسجل الطلبات وتفاصيل الحساب. ستتوفر أدوات إدارة العملاء قريباً.
               </p>
               <div className="mt-6 text-sm text-stone">
-                Customer management features coming soon...
+                ميزات إدارة العملاء قادمة قريباً...
               </div>
             </div>
           </div>
@@ -2115,23 +2152,23 @@ export default function AdminDashboard() {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-6 max-w-md mx-4">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">
-              Archive Product
+              أرشفة المنتج
             </h3>
             <p className="text-gray-600 mb-6">
-              Are you sure you want to archive "{deletingProduct?.name}"? The product will be marked as archived and won't be visible to customers.
+              هل أنت متأكد من أرشفة "{deletingProduct?.name}"؟ سيتم وضع المنتج كمنتج مؤرشف ولن يظهر للعملاء.
             </p>
             <div className="flex justify-end space-x-3">
               <Button
                 variant="outline"
                 onClick={cancelDeleteProduct}
               >
-                Cancel
+                إلغاء
               </Button>
               <Button
                 variant="destructive"
                 onClick={confirmDeleteProduct}
               >
-                Archive
+                أرشفة
               </Button>
             </div>
           </div>
@@ -2158,7 +2195,7 @@ export default function AdminDashboard() {
               <div className="flex justify-between items-start mb-4 sm:mb-6">
                 <div className="min-w-0 flex-1">
                   <h2 className="text-lg sm:text-2xl font-bold text-gray-900 mb-1 sm:mb-2 truncate">{selectedProductForDetails.name}</h2>
-                  <p className="text-xs sm:text-sm text-gray-600">SKU: {selectedProductForDetails.variants?.[0]?.sku || 'N/A'}</p>
+                  <p className="text-xs sm:text-sm text-gray-600">SKU: {selectedProductForDetails.variants?.[0]?.sku || 'غير متوفر'}</p>
                 </div>
                 <Button
                   variant="ghost"
@@ -2204,22 +2241,22 @@ export default function AdminDashboard() {
                 <div className="space-y-6">
                   {/* Basic Info */}
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900 mb-3">Product Information</h3>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-3">معلومات المنتج</h3>
                     <div className="space-y-2">
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Brand:</span>
-                        <span className="font-medium">{selectedProductForDetails.brand || 'N/A'}</span>
+                        <span className="text-gray-600">العلامة:</span>
+                        <span className="font-medium">{selectedProductForDetails.brand || 'غير متوفر'}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Category:</span>
-                        <span className="font-medium">{selectedProductForDetails.category?.name || 'N/A'}</span>
+                        <span className="text-gray-600">التصنيف:</span>
+                        <span className="font-medium">{selectedProductForDetails.category?.name || 'غير متوفر'}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Gender:</span>
-                        <span className="font-medium">{selectedProductForDetails.gender || 'N/A'}</span>
+                        <span className="text-gray-600">الجنس:</span>
+                        <span className="font-medium">{translateGender(selectedProductForDetails.gender)}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Status:</span>
+                        <span className="text-gray-600">الحالة:</span>
                         <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
                           selectedProductForDetails.status === 'active' 
                             ? 'bg-green-100 text-green-800' 
@@ -2227,12 +2264,12 @@ export default function AdminDashboard() {
                             ? 'bg-yellow-100 text-yellow-800'
                             : 'bg-gray-100 text-gray-800'
                         }`}>
-                          {selectedProductForDetails.status}
+                          {translateStatus(selectedProductForDetails.status)}
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-gray-600">Featured:</span>
-                        <span className="font-medium">{selectedProductForDetails.is_featured ? 'Yes' : 'No'}</span>
+                        <span className="text-gray-600">مميز:</span>
+                        <span className="font-medium">{selectedProductForDetails.is_featured ? 'نعم' : 'لا'}</span>
                       </div>
                     </div>
                   </div>
@@ -2240,14 +2277,14 @@ export default function AdminDashboard() {
                   {/* Description */}
                   {selectedProductForDetails.description && (
                     <div>
-                      <h3 className="text-lg font-semibold text-gray-900 mb-3">Description</h3>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-3">الوصف</h3>
                       <p className="text-gray-600 whitespace-pre-wrap">{selectedProductForDetails.description}</p>
                     </div>
                   )}
 
                   {/* Variants */}
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900 mb-3">Variants ({selectedProductForDetails.variants?.length || 0})</h3>
+                    <h3 className="text-lg font-semibold text-gray-900 mb-3">الأعمار ({selectedProductForDetails.variants?.length || 0})</h3>
                     {selectedProductForDetails.variants && selectedProductForDetails.variants.length > 0 ? (
                       <div className="space-y-3">
                         {selectedProductForDetails.variants.map((variant: any) => (
@@ -2281,21 +2318,21 @@ export default function AdminDashboard() {
                                 <div className="flex justify-between items-start">
                                   <div className="flex items-center space-x-3">
                                     <div>
-                                      <p className="font-medium text-gray-900">{variant.age_label}</p>
-                                      <p className="text-sm text-gray-600">Age: {variant.age_label}</p>
+                                      <p className="font-medium text-gray-900">{formatAgeLabel(variant.age_label)}</p>
+                                      <p className="text-sm text-gray-600">العمر: {formatAgeLabel(variant.age_label)}</p>
                                       <p className="text-sm text-gray-600">SKU: {variant.sku}</p>
                                     </div>
                                     {!variant.is_active && (
                                       <span className="inline-flex px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-800">
-                                        Inactive
+                                        غير نشط
                                       </span>
                                     )}
                                   </div>
                                   <div className="text-right">
                                     <p className={`font-semibold ${variant.is_active ? 'text-gray-900' : 'text-gray-600'}`}>{formatCurrency(selectedProductForDetails.base_price)}</p>
-                                    <p className={`text-sm ${variant.is_active ? 'text-gray-600' : 'text-gray-500'}`}>Stock: {variant.available_quantity}</p>
+                                    <p className={`text-sm ${variant.is_active ? 'text-gray-600' : 'text-gray-500'}`}>المتوفر: {variant.available_quantity}</p>
                                     <p className={`text-xs font-medium ${variant.is_active ? 'text-green-600' : 'text-red-600'}`}>
-                                      {variant.is_active ? 'Active' : 'Inactive'}
+                                      {variant.is_active ? 'نشط' : 'غير نشط'}
                                     </p>
                                   </div>
                                 </div>
@@ -2307,7 +2344,7 @@ export default function AdminDashboard() {
                                       <img
                                         key={image.id}
                                         src={image.url}
-                                        alt={image.alt_text || `Variant image ${index + 1}`}
+                                        alt={image.alt_text || `صورة العمر ${index + 1}`}
                                         className="w-8 h-8 object-cover rounded border border-gray-200"
                                       />
                                     ))}
@@ -2324,14 +2361,14 @@ export default function AdminDashboard() {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-gray-600">No variants available</p>
+                      <p className="text-gray-600">لا توجد أعمار متاحة</p>
                     )}
                   </div>
 
                   {/* Images */}
                   {selectedProductForDetails.images && selectedProductForDetails.images.length > 1 && (
                     <div>
-                      <h3 className="text-lg font-semibold text-gray-900 mb-3">Product Images</h3>
+                      <h3 className="text-lg font-semibold text-gray-900 mb-3">صور المنتج</h3>
                       <div className="grid grid-cols-4 gap-2">
                         {selectedProductForDetails.images.map((image: any) => (
                           <div key={image.id} className="aspect-square bg-gray-100 rounded overflow-hidden">
@@ -2355,7 +2392,7 @@ export default function AdminDashboard() {
                   onClick={() => setIsProductDetailsModalOpen(false)}
                   className="w-full sm:w-auto"
                 >
-                  Close
+                  إغلاق
                 </Button>
                 <Button
                   onClick={() => {
@@ -2364,7 +2401,7 @@ export default function AdminDashboard() {
                   }}
                   className="w-full sm:w-auto"
                 >
-                  Edit Product
+                  تعديل المنتج
                 </Button>
               </div>
             </div>

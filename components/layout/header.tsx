@@ -16,8 +16,8 @@ export function Header() {
   const isAdminRoute = pathname.startsWith("/admin")
 
   const navigation = [
-    { name: "Home", href: "/" },
-    { name: "Collection", href: "/collections" },
+    { name: "الرئيسية", href: "/" },
+    { name: "المجموعات", href: "/collections" },
   ]
 
   return (
@@ -35,7 +35,7 @@ export function Header() {
               </span>
               {isAdminRoute && (
                 <span className="hidden rounded-full border border-soft-beige/40 bg-cream px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.2em] text-stone sm:inline-flex">
-                  Admin
+                  الإدارة
                 </span>
               )}
             </div>

@@ -19,4 +19,3 @@ export function formatMoney(
 
   return `${formattedNumber} ${CURRENCY_LABEL}`
 }
-
