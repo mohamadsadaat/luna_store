@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, Suspense } from "react"
 import { useSearchParams } from "next/navigation"
-import { Search, Filter, Grid, List, Heart, Star, ShoppingCart, Minus, Plus, X, ChevronLeft, ChevronRight, Truck, CheckCircle2, ShieldCheck } from "lucide-react"
+import { Filter, Grid, Heart, Star, ShoppingCart, Minus, Plus, X, ChevronLeft, ChevronRight, Truck, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { API_BASE_URL } from "@/config/api"
 import { normalizeImageUrl } from "@/lib/image-url"
@@ -77,10 +77,10 @@ function ProductsPageContent() {
   const [quickAddQuantity, setQuickAddQuantity] = useState(1)
   const [productImageIndexes, setProductImageIndexes] = useState<Record<number, number>>({})
   
-  // Search and filters
-  const [searchTerm, setSearchTerm] = useState("")
+  // Filters
   const [categoryOverride, setCategoryOverride] = useState<string | null>(null)
   const [genderOverride, setGenderOverride] = useState<string | null>(null)
+  const [selectedAgeLabel, setSelectedAgeLabel] = useState("")
   const [sortBy, setSortBy] = useState("name")
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
   const selectedCategory = categoryOverride ?? categoryIdFromUrl
@@ -141,10 +141,6 @@ function ProductsPageContent() {
         page: page.toString(),
         include: 'images' // Include product images
       })
-      
-      if (searchTerm.trim()) {
-        searchParams.append('search', searchTerm.trim())
-      }
       
       if (selectedCategory) {
         searchParams.append('category_id', selectedCategory)
@@ -232,7 +228,7 @@ function ProductsPageContent() {
     } finally {
       setLoading(false)
     }
-  }, [searchTerm, selectedCategory, selectedGender, pagination.per_page])
+  }, [selectedCategory, selectedGender, pagination.per_page])
 
   // Initial load
   useEffect(() => {
@@ -240,8 +236,31 @@ function ProductsPageContent() {
     fetchProducts(1)
   }, [fetchCategories, fetchProducts])
 
+  const ageFilterOptions = Array.from(
+    new Set(
+      products.flatMap(product =>
+        (product.variants || [])
+          .filter(variant => variant.is_active && variant.available_quantity > 0)
+          .map(variant => variant.age_label)
+      )
+    )
+  ).sort((a, b) => formatAgeLabel(a).localeCompare(formatAgeLabel(b), 'ar'))
+
+  const visibleProducts = selectedAgeLabel
+    ? products.filter(product =>
+        (product.variants || []).some(
+          variant =>
+            variant.is_active &&
+            variant.available_quantity > 0 &&
+            variant.age_label === selectedAgeLabel
+        )
+      )
+    : products
+
+  const displayedProductCount = selectedAgeLabel ? visibleProducts.length : pagination.total
+
   // Sort products
-  const sortedProducts = [...products].sort((a, b) => {
+  const sortedProducts = [...visibleProducts].sort((a, b) => {
     switch (sortBy) {
       case "name":
         return a.name.localeCompare(b.name)
@@ -403,28 +422,15 @@ function ProductsPageContent() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Filters and Search */}
+        {/* Filters */}
         <div className="bg-warm-white rounded-2xl border border-border p-6 mb-8">
-          <div className="flex flex-col lg:flex-row gap-4">
-            {/* Search */}
-            <div className="flex-1">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-stone" />
-                <input
-                  type="text"
-                  placeholder="البحث عن المنتجات..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
-                />
-              </div>
-            </div>
-
-            {/* Filters */}
-            <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-3">
               <select
                 value={selectedCategory}
-                onChange={(e) => setCategoryOverride(e.target.value)}
+                onChange={(e) => {
+                  setCategoryOverride(e.target.value)
+                  setSelectedAgeLabel("")
+                }}
                 className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
               >
                 <option value="">كل الفئات</option>
@@ -436,8 +442,24 @@ function ProductsPageContent() {
               </select>
 
               <select
+                value={selectedAgeLabel}
+                onChange={(e) => setSelectedAgeLabel(e.target.value)}
+                className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
+              >
+                <option value="">كل الأعمار</option>
+                {ageFilterOptions.map(ageLabel => (
+                  <option key={ageLabel} value={ageLabel}>
+                    {formatAgeLabel(ageLabel)}
+                  </option>
+                ))}
+              </select>
+
+              <select
                 value={selectedGender}
-                onChange={(e) => setGenderOverride(e.target.value)}
+                onChange={(e) => {
+                  setGenderOverride(e.target.value)
+                  setSelectedAgeLabel("")
+                }}
                 className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-soft-beige"
               >
                 <option value="">كل الجنس</option>
@@ -465,14 +487,7 @@ function ProductsPageContent() {
                 >
                   <Grid className="h-4 w-4" />
                 </button>
-                <button
-                  onClick={() => setViewMode("list")}
-                  className={`p-2 ${viewMode === "list" ? "bg-soft-beige text-charcoal" : "text-stone"}`}
-                >
-                  <List className="h-4 w-4" />
-                </button>
               </div>
-            </div>
           </div>
         </div>
 
@@ -486,19 +501,19 @@ function ProductsPageContent() {
         {/* Products Count */}
         <div className="flex justify-between items-center mb-6">
           <p className="text-stone">
-            {pagination.total} منتج تم العثور عليه
+            {displayedProductCount} منتج تم العثور عليه
           </p>
         </div>
 
         {/* Products Display */}
-        {products.length === 0 && !loading ? (
+        {sortedProducts.length === 0 && !loading ? (
           <div className="text-center py-20">
             <div className="text-stone mb-4">
               <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Search className="h-8 w-8 text-gray-400" />
+                <Filter className="h-8 w-8 text-gray-400" />
               </div>
               <h3 className="text-xl font-medium text-charcoal mb-2" style={{ fontFamily: 'var(--font-cairo)' }}>لم يتم العثور على منتجات</h3>
-              <p style={{ fontFamily: 'var(--font-cairo)' }}>حاول تعديل البحث أو الفلاتر</p>
+              <p style={{ fontFamily: 'var(--font-cairo)' }}>حاول تعديل الفلاتر</p>
             </div>
           </div>
         ) : (
@@ -633,7 +648,7 @@ function ProductsPageContent() {
 
                           {product.description && (
                             <p
-                              className="rounded-xl border-l-2 border-[#e98d68] bg-[#fff7f3] px-4 py-3 text-center text-sm leading-7 text-stone line-clamp-3 whitespace-pre-line break-words"
+                              className="max-h-28 overflow-y-auto rounded-xl border-l-2 border-[#e98d68] bg-[#fff7f3] px-4 py-3 text-center text-sm leading-7 text-stone whitespace-pre-line break-words [scrollbar-width:thin]"
                               style={{ fontFamily: 'var(--font-cairo)', overflowWrap: 'anywhere', wordBreak: 'break-word' }}
                             >
                               {product.description}
@@ -644,12 +659,10 @@ function ProductsPageContent() {
                             {[...Array(5)].map((_, i) => (
                               <Star key={i} className="h-3.5 w-3.5 fill-[#f59f83] text-[#f59f83]" />
                             ))}
-                            <span>١٠٠٠ تقييم</span>
                           </div>
 
                           {ageOptions.length > 0 && (
                             <div className="space-y-2">
-                              <p className="text-xs text-stone">اختاري المقاس</p>
                               <div className="flex flex-wrap gap-2">
                               {ageOptions.slice(0, 3).map(({ ageLabel, availableQuantity }) => (
                                 <span
@@ -689,14 +702,10 @@ function ProductsPageContent() {
                             </span>
                           </div>
 
-                          <div className="grid grid-cols-3 gap-2 text-[11px] text-stone">
+                          <div className="grid grid-cols-2 gap-2 text-[11px] text-stone">
                             <span className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#fff7f3] px-2 py-2">
                               <Truck className="h-3.5 w-3.5 text-[#d28b2e]" />
                               توصيل سريع
-                            </span>
-                            <span className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#fff7f3] px-2 py-2">
-                              <CheckCircle2 className="h-3.5 w-3.5 text-[#4fb174]" />
-                              إرجاع مجاني
                             </span>
                             <span className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#fff7f3] px-2 py-2">
                               <ShieldCheck className="h-3.5 w-3.5 text-[#4fb174]" />
@@ -810,7 +819,7 @@ function ProductsPageContent() {
                             
                             {product.description && (
                               <p
-                                className="text-stone text-sm leading-relaxed line-clamp-3 whitespace-pre-line break-words"
+                                className="max-h-28 overflow-y-auto overscroll-contain text-stone text-sm leading-relaxed whitespace-pre-line break-words [scrollbar-width:thin]"
                                 style={{ fontFamily: 'var(--font-cairo)', overflowWrap: 'anywhere', wordBreak: 'break-word' }}
                               >
                                 {product.description}
@@ -843,7 +852,6 @@ function ProductsPageContent() {
                                 {[...Array(5)].map((_, i) => (
                                   <Star key={i} className="h-3 w-3 fill-accent-gold text-accent-gold" />
                                 ))}
-                                <span className="text-xs text-stone ml-1">4.8</span>
                               </div>
                               
                               {ageOptions.length > 0 && (
