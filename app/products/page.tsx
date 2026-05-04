@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, Suspense } from "react"
 import { useSearchParams } from "next/navigation"
-import { Search, Filter, Grid, List, Heart, Star, ShoppingCart, Minus, Plus, X, ChevronLeft, ChevronRight } from "lucide-react"
+import { Search, Filter, Grid, List, Heart, Star, ShoppingCart, Minus, Plus, X, ChevronLeft, ChevronRight, Truck, CheckCircle2, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { API_BASE_URL } from "@/config/api"
 import { normalizeImageUrl } from "@/lib/image-url"
@@ -504,30 +504,31 @@ function ProductsPageContent() {
         ) : (
           <>
             {viewMode === "grid" ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+              <div className="grid grid-cols-1 gap-7 mb-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {sortedProducts.map((product) => {
                   const lowestPrice = getLowestPrice(product)
                   const productImages = getProductImageUrls(product)
                   const selectedImageIndex = productImages.length > 0 ? (productImageIndexes[product.id] || 0) % productImages.length : 0
                   const cardImage = productImages[selectedImageIndex] || null
                   const ageOptions = getAvailableAgeOptions(product)
+                  const featuredAge = ageOptions[0]
                   
                   return (
-                    <div key={product.id} className="group block">
-                      <div className="bg-warm-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300">
+                    <div key={product.id} className="group block" dir="rtl">
+                      <div className="overflow-hidden rounded-[26px] border border-[#f1d5c9] bg-warm-white shadow-[0_18px_48px_rgba(190,95,64,0.12)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_26px_60px_rgba(190,95,64,0.18)]">
                         {/* Product Image */}
-                        <div className="aspect-[3/4] bg-gradient-to-br from-soft-beige/20 to-stone/20 relative">
+                        <div className="relative aspect-[4/3] overflow-hidden bg-[#f9ded3]">
                           {cardImage ? (
                             <img
                               src={cardImage}
                               alt={product.name}
-                              className="w-full h-full object-cover"
+                              className="h-full w-full object-contain p-5 transition-transform duration-500 group-hover:scale-105"
                               onError={(e) => {
                                 e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iI2Y3ZjdmNyIvPgogIDx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBkb21pbmFudC1iYXNlbGluZT0ibWlkZGxlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjOTk5IiBmb250LXNpemU9IjE4Ij5ObyBJbWFnZTwvdGV4dD4KPC9zdmc+'
                               }}
                             />
                           ) : (
-                            <div className="w-full h-full flex items-center justify-center">
+                            <div className="flex h-full w-full items-center justify-center">
                               <span className="text-stone text-lg" style={{ fontFamily: 'var(--font-cairo)' }}>لا توجد صورة</span>
                             </div>
                           )}
@@ -538,17 +539,17 @@ function ProductsPageContent() {
                                 type="button"
                                 onClick={() => goToProductImage(product, -1)}
                                 aria-label="الصورة السابقة"
-                                className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-warm-white/90 p-2 text-charcoal shadow-sm backdrop-blur-sm transition-colors hover:bg-warm-white"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-warm-white/90 p-2 text-charcoal opacity-0 shadow-sm backdrop-blur-sm transition-all hover:bg-warm-white group-hover:opacity-100"
                               >
-                                <ChevronLeft className="h-4 w-4" />
+                                <ChevronRight className="h-4 w-4" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => goToProductImage(product, 1)}
                                 aria-label="الصورة التالية"
-                                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-warm-white/90 p-2 text-charcoal shadow-sm backdrop-blur-sm transition-colors hover:bg-warm-white"
+                                className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-warm-white/90 p-2 text-charcoal opacity-0 shadow-sm backdrop-blur-sm transition-all hover:bg-warm-white group-hover:opacity-100"
                               >
-                                <ChevronRight className="h-4 w-4" />
+                                <ChevronLeft className="h-4 w-4" />
                               </button>
                               <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
                                 {productImages.map((imageUrl, imageIndex) => (
@@ -558,7 +559,7 @@ function ProductsPageContent() {
                                     onClick={() => selectProductImage(product, imageIndex)}
                                     aria-label={`الصورة ${imageIndex + 1}`}
                                     className={`h-2 w-2 rounded-full transition-all ${
-                                      selectedImageIndex === imageIndex ? 'w-5 bg-soft-beige' : 'bg-warm-white/80'
+                                      selectedImageIndex === imageIndex ? 'w-5 bg-[#c45f37]' : 'bg-warm-white/85'
                                     }`}
                                   />
                                 ))}
@@ -568,22 +569,22 @@ function ProductsPageContent() {
                           
                           {/* Featured Badge */}
                           {product.is_featured && (
-                            <div className="absolute top-4 left-4 bg-soft-beige text-charcoal px-3 py-1 rounded-full text-xs font-medium">
+                            <div className="absolute right-4 top-4 rounded-full bg-[#b75a36] px-3 py-1 text-xs font-semibold text-warm-white">
                               مميز
                             </div>
                           )}
                           
                           {/* Quick Actions */}
-                          <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                          <div className="absolute left-4 top-4 transition-opacity duration-300">
                             <div className="flex flex-col gap-2">
-                              <Button type="button" variant="ghost" size="icon" className="bg-warm-white/90 backdrop-blur-sm">
+                              <Button type="button" variant="ghost" size="icon" className="h-9 w-9 rounded-full bg-warm-white/95 text-[#c45f37] shadow-sm backdrop-blur-sm hover:bg-warm-white">
                                 <Heart className="h-4 w-4" />
                               </Button>
                               <Button
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="bg-warm-white/90 backdrop-blur-sm"
+                                className="hidden"
                                 onClick={() => openQuickAdd(product)}
                                 disabled={ageOptions.length === 0}
                               >
@@ -591,23 +592,37 @@ function ProductsPageContent() {
                               </Button>
                             </div>
                           </div>
+
+                          {!product.is_featured && (
+                            <span className="absolute right-4 top-4 rounded-full bg-[#b75a36] px-3 py-1 text-xs font-semibold text-warm-white">
+                              جديد
+                            </span>
+                          )}
+
+                          {featuredAge && (
+                            <span className="absolute bottom-4 right-4 inline-flex items-center gap-1.5 rounded-full bg-warm-white px-3 py-1.5 text-xs font-medium text-[#b75a36] shadow-sm">
+                              <span>{formatAgeLabel(featuredAge.ageLabel)}</span>
+                              <span className="h-1 w-1 rounded-full bg-[#f0a46f]" />
+                              <span>{featuredAge.availableQuantity} متوفر</span>
+                            </span>
+                          )}
                         </div>
                         
                         {/* Product Info */}
-                        <div className="p-4">
-                          <div className="flex items-baseline justify-between gap-3">
-                            <div className="min-w-0 flex items-baseline gap-2">
+                        <div className="space-y-4 p-5">
+                          <div className="space-y-1">
+                            <div className="min-w-0 space-y-1">
                               <span
-                                className="shrink-0 text-xs text-stone uppercase tracking-wide"
+                                className="block text-left text-xs font-semibold uppercase text-stone"
                                 style={{ fontFamily: 'var(--font-cairo)' }}
                               >
                                 {product.category?.name || 'غير مصنف'}
                               </span>
-                              <h3 className="min-w-0 truncate font-medium text-charcoal transition-colors group-hover:text-soft-beige">
+                              <h3 className="line-clamp-2 text-lg font-bold leading-7 text-charcoal transition-colors group-hover:text-[#c45f37]">
                                 {product.name}
                               </h3>
                             </div>
-                            <span className="shrink-0 whitespace-nowrap text-sm font-medium text-charcoal">
+                            <span className="hidden">
                               {formatPrice(lowestPrice)}
                             </span>
                           </div>
@@ -618,45 +633,83 @@ function ProductsPageContent() {
 
                           {product.description && (
                             <p
-                              className="mt-2 text-sm leading-relaxed text-stone line-clamp-3 whitespace-pre-line break-words"
+                              className="rounded-xl border-l-2 border-[#e98d68] bg-[#fff7f3] px-4 py-3 text-center text-sm leading-7 text-stone line-clamp-3 whitespace-pre-line break-words"
                               style={{ fontFamily: 'var(--font-cairo)', overflowWrap: 'anywhere', wordBreak: 'break-word' }}
                             >
                               {product.description}
                             </p>
                           )}
                           
-                          <div className="mt-3 flex items-center space-x-1">
+                          <div className="flex items-center justify-end gap-2 text-xs text-stone">
                             {[...Array(5)].map((_, i) => (
-                              <Star key={i} className="h-3 w-3 fill-accent-gold text-accent-gold" />
+                              <Star key={i} className="h-3.5 w-3.5 fill-[#f59f83] text-[#f59f83]" />
                             ))}
-                            <span className="text-xs text-stone ml-1">4.8</span>
+                            <span>١٠٠٠ تقييم</span>
                           </div>
 
                           {ageOptions.length > 0 && (
-                            <div className="mt-3 flex flex-wrap gap-1.5">
-                              {ageOptions.slice(0, 4).map(({ ageLabel, availableQuantity }) => (
+                            <div className="space-y-2">
+                              <p className="text-xs text-stone">اختاري المقاس</p>
+                              <div className="flex flex-wrap gap-2">
+                              {ageOptions.slice(0, 3).map(({ ageLabel, availableQuantity }) => (
                                 <span
                                   key={ageLabel}
-                                  className="rounded-lg border border-soft-beige/60 bg-soft-beige/10 px-2 py-1 text-xs text-charcoal"
+                                  className="min-w-[70px] rounded-xl border border-[#efd8cf] bg-warm-white px-3 py-2 text-center text-xs text-charcoal"
                                 >
                                   <span className="block">{formatAgeLabel(ageLabel)}</span>
-                                  <span className="mt-0.5 block text-[11px] text-green-600" style={{ fontFamily: 'var(--font-cairo)' }}>
+                                  <span className="mt-0.5 block text-[11px] text-[#4fb174]" style={{ fontFamily: 'var(--font-cairo)' }}>
                                     {availableQuantity} قطعة متوفرة
                                   </span>
                                 </span>
                               ))}
-                              {ageOptions.length > 4 && (
-                                <span className="rounded-lg border border-border px-2 py-1 text-xs text-stone">
-                                  +{ageOptions.length - 4}
+                              {ageOptions.length > 3 && (
+                                <span className="rounded-xl border border-[#efd8cf] px-3 py-2 text-xs text-stone">
+                                  +{ageOptions.length - 3}
+                                </span>
+                              )}
+                              </div>
+                            </div>
+                          )}
+
+                          <div className="flex items-end justify-between gap-3">
+                            <div className="flex flex-wrap gap-2 text-[11px]">
+                              {ageOptions.length > 0 && (
+                                <span className="rounded-full bg-[#fff1ea] px-2.5 py-1 font-medium text-[#c45f37]">
+                                  متوفر
+                                </span>
+                              )}
+                              {product.brand && (
+                                <span className="rounded-full bg-cream px-2.5 py-1 text-stone">
+                                  {product.brand}
                                 </span>
                               )}
                             </div>
-                          )}
+                            <span className="whitespace-nowrap text-2xl font-extrabold text-[#c45f37] sm:text-3xl">
+                              {formatPrice(lowestPrice)}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-2 text-[11px] text-stone">
+                            <span className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#fff7f3] px-2 py-2">
+                              <Truck className="h-3.5 w-3.5 text-[#d28b2e]" />
+                              توصيل سريع
+                            </span>
+                            <span className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#fff7f3] px-2 py-2">
+                              <CheckCircle2 className="h-3.5 w-3.5 text-[#4fb174]" />
+                              إرجاع مجاني
+                            </span>
+                            <span className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#fff7f3] px-2 py-2">
+                              <ShieldCheck className="h-3.5 w-3.5 text-[#4fb174]" />
+                              قماش معتمد
+                            </span>
+                          </div>
+
                           <Button
                             type="button"
                             onClick={() => openQuickAdd(product)}
                             disabled={ageOptions.length === 0}
-                            className="mt-4 w-full gap-2"
+                            variant="outline"
+                            className="h-11 w-full rounded-xl border-[#efd8cf] bg-warm-white text-stone hover:border-[#c45f37] hover:bg-[#fff7f3] hover:text-[#c45f37]"
                           >
                             <ShoppingCart className="h-4 w-4" />
                             أضف إلى السلة
